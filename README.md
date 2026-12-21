@@ -54,6 +54,8 @@ Jede Etappe hat ein eigenes Aquarell-Motiv, zum Beispiel die Hängebrücke über
 | `sw.js` | Hält die Seite für Strecken ohne Netz bereit |
 | `icon.png` | Symbol für den Home-Bildschirm |
 | `README.md` | Diese Beschreibung |
+| `src/` | Quellen: Vorlage, Karten, Schrift, Build-Skript und Tests. `index.html` wird daraus erzeugt |
+| `CLAUDE.md` | Kurzbeschreibung des Projekts für die Arbeit mit Claude |
 
 ## Technik
 
@@ -66,15 +68,21 @@ Jede Etappe hat ein eigenes Aquarell-Motiv, zum Beispiel die Hängebrücke über
 
 ## Karten ändern
 
-Die Karten stehen in `index.html` in der Liste `CARDS`. Jeder Eintrag hat die Form:
+Die Karten stehen in `src/cards/*.txt`, eine Karte pro Zeile:
 
 ```
-[Etappe, km, "Rubrik", "Titel", "Text"]
+km|Rubrik|Titel|Text
 ```
 
-`Etappe` zählt ab 0, `km` ab Etappenstart. Die Rubrik ist ein Buchstabe: `b` Geschäft & Geld, `k` Köpfe, `o` Orte, `a` Land & Leute, `g` Goldrausch, `s` Die Straße, `n` Tierwelt, `c` Kaffeepause. Die Liste muss nach Etappe und Kilometer sortiert bleiben.
+Eine Zeile `L<Nummer>` eröffnet eine Etappe. `km` zählt ab Etappenstart; mit `~` statt einer Zahl legt das Build-Skript die Karte in die größte Lücke der Etappe. Die Rubrik ist ein Buchstabe: `b` Geschäft & Geld, `k` Köpfe, `o` Orte, `a` Land & Leute, `g` Goldrausch, `s` Die Straße, `n` Tierwelt, `c` Kaffeepause.
 
-Die Etappen mit Datum, Länge und Wegpunkten stehen in der Liste `LEGS`.
+Danach neu bauen:
+
+```
+python3 src/build.py
+```
+
+Das schreibt `index.html` und `sw.js` neu. `index.html` nicht von Hand bearbeiten. Die Etappen mit Datum, Länge und Wegpunkten stehen in `src/build.py` in der Liste `LEGS`.
 
 ---
 

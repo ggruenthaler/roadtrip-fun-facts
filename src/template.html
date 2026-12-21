@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Roadtrip-Karten</title>
+<meta name="claude:search" content="Roadtrip-Karten: ein Stapel kurzer, kurioser Fakten entlang einer Autoreise von Seattle über den Alaska Highway nach Alaska und in den Yukon. Man blättert entlang der Route vor und zurück oder lässt per GPS die Karte zum aktuellen Standort anzeigen. Handgeschriebene Schrift auf Papierton mit Aquarell-Berglandschaften in Gletscherblau, gedacht fürs Handy des Beifahrers.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Cdefs%3E%3CclipPath id=%22c%22%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%2232%22/%3E%3C/clipPath%3E%3C/defs%3E%3Cg clip-path=%22url%28%23c%29%22%3E%3Crect width=%2264%22 height=%2264%22 fill=%22%23CFE4EA%22/%3E%3Ccircle cx=%2246%22 cy=%2218%22 r=%227%22 fill=%22%23F3DFA6%22/%3E%3Cpath d=%22M4 50L22 20L31 34L40 24L60 50Z%22 fill=%22%236C98AE%22/%3E%3Cpath d=%22M22 20L27 28L23 27L21 31L17.5 27.5Z M40 24L44 29.5L40.5 29L39 32L36 28.5Z%22 fill=%22%23FAF8F2%22/%3E%3Cpath d=%22M0 46L18 34L32 46L46 36L64 47V64H0Z%22 fill=%22%234B7B90%22/%3E%3Cpath d=%22M0 54H64V64H0Z%22 fill=%22%232E5C58%22/%3E%3C/g%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="theme-color" content="#FAF8F2">
+<style>
+@font-face{font-family:Caveat;src:url(data:font/woff2;base64,/*FONT*/) format("woff2");font-weight:400 700;font-display:swap}
+:root{--ink:#22313A;--soft:#586A74;--paper:#FAF8F2;--wash:#CFE4EA;--acc:#2F6F84}
+*{box-sizing:border-box}html,body{min-height:100%;margin:0}
+body{background:var(--paper);color:var(--ink);font-family:Caveat,"Segoe Print",cursive;display:flex;flex-direction:column;align-items:center;text-align:center;padding:14px 22px 40px;position:relative;overflow-x:clip}
+/* Waagerecht nie breiter als der Bildschirm, auch nicht, während Karten hinein- und hinausgleiten (sonst zoomt Chrome auf Android heraus) */
+html{overflow-x:hidden}
+button{font:inherit;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
+path.l{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+/* Kopfbild: drei Ebenen (aktuelle Karte, vorige, nächste). Die Nachbarn liegen unsichtbar (Deckkraft 0) bereit und sind schon gemalt, wenn gewischt wird. */
+.art{position:absolute;left:0;top:0;width:100%;z-index:-2;pointer-events:none;opacity:0;will-change:transform,opacity}
+.art.cur{opacity:1}.art.out{z-index:-1}
+.art svg{display:block;width:100%;height:290px}
+h1{font-size:27px;margin:0;font-weight:700}
+h1 button{background:none;border:0;padding:0;font-weight:700}
+.night h1 button{color:var(--paper)}
+</style>
+<div class="art cur"><svg id="scene" data-f="a" viewBox="0 0 390 290" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></div>
+<h1><button id="homeBtn">Roadtrip-Karten</button></h1>
+
+<style>
+#home{display:none;flex-direction:column;align-items:center;padding-top:268px}
+.home #home{display:flex}.home #card{display:none}.home h1{visibility:hidden}
+#home .big{font-size:clamp(46px,17vw,92px);line-height:.92;font-weight:700;margin:0 0 1vh}
+#home .sub{font-size:clamp(21px,6.4vw,32px);color:var(--soft);margin:0 0 3vh;line-height:1.1}
+#home .go{font-size:clamp(30px,10.5vw,52px);font-weight:700;padding:.3vh 46px .8vh;border:3px solid var(--ink);border-radius:60px;background:#ffffffb3;margin-top:1.5vh}
+#home .gps{font-size:clamp(24px,7.5vw,32px);margin-top:2.5vh}
+.pin{display:inline-flex;align-items:center;gap:8px;font-weight:700;color:var(--paper);background:var(--acc);border:3px solid var(--acc);border-radius:30px;padding:1px 26px 4px}
+.pin svg{width:.8em;height:.8em;flex:none}
+.pin.on{background:none;color:var(--acc)}
+#home .how{font-size:22px;color:var(--soft);max-width:320px;margin:3vh auto 0;line-height:1.15}
+</style>
+<div id="home">
+  <p class="big">Roadtrip-<br>Karten</p>
+  <p class="sub">/*N*/ Kuriositäten zwischen<br>Seattle, Alaska und dem Yukon</p>
+  <button class="go" id="go">Los geht’s</button>
+  <button class="gps pin" id="gpsHome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C7 15 5 12 5 9a7 7 0 0 1 14 0c0 3-2 6-7 12Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="9" r="2.3" fill="currentColor"/></svg><span>Wo sind wir?</span></button>
+  <p class="how">Blättert entlang der Strecke vor und zurück – oder lasst die Karte zu eurem Standort anzeigen.</p>
+</div>
+
+<style>
+#card{width:100%;max-width:400px;padding-top:246px;position:relative}
+/* Kartenbereiche: #pane ist die sichtbare Karte, .ghost die vorbereiteten Nachbarn (und beim Überblenden die alte Karte) */
+.pane.ghost{position:absolute;left:0;right:0;top:246px;opacity:0;pointer-events:none}
+.swp .pane{will-change:transform,opacity}
+/* Knopf und Liste unter der Karte: blenden kurz aus, wenn sie nach dem Blättern woanders stehen werden */
+#card>#gps,#card>#stat,#card>details{transition:opacity .2s}
+.slid #card>#gps,.slid #card>#stat,.slid #card>details{opacity:0;transition-duration:.12s}
+.now #card>#gps,.now #card>#stat,.now #card>details{transition:none}
+body:not(.home){touch-action:pan-y pinch-zoom}
+.day{font-size:22px;color:var(--soft);line-height:1.1}
+.leg{font-size:27px;font-weight:700;line-height:1.05;margin-bottom:2px}
+.strip{width:100%;max-width:340px;height:38px;overflow:visible;display:block;margin:0 auto}
+.where{font-size:21px;color:var(--soft);margin:-2px 0 10px}
+.cat{display:inline-block;font-size:22px;font-weight:700;color:#1F4E5C;background:var(--wash);border-radius:40px 28px 44px 30px/30px 44px 28px 40px;padding:1px 18px 3px;transform:rotate(-1.5deg)}
+h2{font-size:40px;line-height:1;margin:8px 0 8px;font-weight:700}
+/* Fließtext; Größe und Schrift aus den Einstellungen, fit() verkleinert bei Bedarf */
+:root{--fs:26px}
+html[data-groesse="gross"]{--fs:30px}
+html[data-groesse="sehrgross"]{--fs:34px}
+.text{font-size:var(--fs);line-height:1.16;max-width:350px;margin:0 auto;font-weight:500}
+html[data-schrift="druck"] .text{font-family:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;font-weight:400;font-size:calc(var(--fs)*.74);line-height:1.4}
+.home .art svg{height:290px!important}
+.pop{animation:pop .3s cubic-bezier(.3,1.5,.5,1)}
+@keyframes pop{from{transform:scale(.94);opacity:0}to{transform:none;opacity:1}}
+/* Blätterleiste: fest am unteren Bildrand, Papiergrund mit weichem Übergang nach oben */
+body:not(.home){padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-content:center;align-items:center;gap:10px;padding:16px max(14px,env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-right));background:linear-gradient(to bottom,#FAF8F200,var(--paper) 7px)}
+.home .nav{display:none}
+.nav>button{flex:1 1 0;max-width:160px;min-width:0;min-height:48px;font-size:30px;font-weight:700;line-height:1;background:#ffffffb3;border:2.5px solid var(--ink);border-radius:30px;padding:2px 10px 5px;white-space:nowrap}
+.nav>button:disabled{opacity:.3}
+#barMid{display:flex;align-items:center;justify-content:center;flex:none}
+#barMid:empty{display:none}
+#barMid>*{min-width:48px;min-height:48px}
+#gps{font-size:28px;margin-top:22px}
+#stat{font-size:22px;color:var(--soft);min-height:26px;margin:8px auto 0;max-width:340px;line-height:1.12}
+details{margin-top:20px;font-size:22px}
+details summary{cursor:pointer;list-style:none;color:var(--soft);-webkit-tap-highlight-color:transparent;padding:9px 0;min-height:44px}
+/* Einstellungen: Zeilen mit Knopfgruppen */
+#optsBody{display:flex;flex-direction:column;gap:14px;margin:8px auto 0;width:min(100vw - 44px,360px)}
+.opt{display:flex;flex-direction:column;align-items:stretch;gap:6px}
+.opt>span{font-size:22px;color:var(--soft)}
+.opt .seg{display:flex;gap:6px}
+.opt .seg button{flex:1 1 0;min-height:48px;font-size:22px;font-weight:700;line-height:1.05;background:#ffffffb3;border:2px solid var(--ink);border-radius:24px;padding:2px 6px 5px}
+.opt .seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.opt .serif{font-family:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;font-size:17px;font-weight:400}details summary::-webkit-details-marker{display:none}
+details summary::before{content:"\25B8  "}details[open] summary::before{content:"\25BE  "}
+#legs{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+#legs button{background:none;border:0;border-bottom:2px solid #22313a22;font-size:23px;padding:3px 0 5px;line-height:1.05}
+#legs button.cur{font-weight:700;border-bottom-color:var(--ink)}
+#legs small{color:var(--soft);font-size:19px}
+/* ---- Hinweise (verpasste Karten, zurück zum Standort), Vorlese-Knopf, Schalter für Ton und Vorlesen ---- */
+.notice{display:flex;justify-content:center;margin:6px 0 12px}
+.notice:empty{display:none}
+.notice .pillRow{display:inline-flex;gap:8px;align-items:center;max-width:100%}
+.notice .pill{display:inline-flex;align-items:center;gap:8px;min-height:48px;font-size:23px;font-weight:700;line-height:1.05;color:var(--ink);background:var(--wash);border:2.5px solid var(--ink);border-radius:28px 34px 30px 36px/34px 28px 36px 30px;padding:2px 18px 5px 14px;text-align:left}
+.notice .back{color:var(--acc);background:#fffffff0;border-color:var(--acc)}
+.notice .pill svg{width:24px;height:24px;flex:none}
+.notice .pillX{width:48px;padding:0;justify-content:center;background:#fffffff0;border-radius:50%}
+#barMid #speak{width:52px;height:52px;padding:0;display:flex;align-items:center;justify-content:center;background:#fffffff0;border:2.5px solid var(--ink);border-radius:50%;color:var(--ink)}
+#barMid #speak svg{width:28px;height:28px}
+#barMid #speak[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+#optsBody .opt.tog{flex-direction:row;align-items:center;gap:12px;min-height:48px;cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent}
+#optsBody .opt.tog input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
+#optsBody .opt.tog .tg{flex:none;width:56px;height:32px;border:2.5px solid var(--ink);border-radius:20px 18px 20px 17px;background:#fffffff0;position:relative;transition:background .15s}
+#optsBody .opt.tog .tg::after{content:"";position:absolute;left:4px;top:4px;width:19px;height:19px;border-radius:50%;background:var(--ink);transition:transform .15s}
+#optsBody .opt.tog input:checked+.tg{background:var(--acc);border-color:var(--acc)}
+#optsBody .opt.tog input:checked+.tg::after{background:var(--paper);transform:translateX(23px)}
+#optsBody .opt.tog input:focus-visible+.tg{outline:3px solid var(--acc);outline-offset:3px}
+#optsBody .opt.tog>.tl{flex:1;font-size:23px;color:var(--ink);text-align:left;line-height:1.1}
+#optsBody .optHint{margin:-10px 0 0;font-size:19px;line-height:1.15;color:var(--soft);text-align:left}
+#optsBody .optHint[hidden]{display:none}
+</style>
+<div id="card">
+  <div class="pane" id="pane">
+  <div class="day" id="day"></div>
+  <div class="leg" id="leg"></div>
+  <svg class="strip" id="strip" viewBox="0 0 340 38"></svg>
+  <div class="where" id="where"></div>
+  <div class="notice" id="notice"></div>
+  <div id="body">
+    <div class="cat" id="cat"></div>
+    <h2 id="title"></h2>
+    <div class="text" id="text"></div>
+  </div>
+  </div>
+  <div class="nav" id="bar"><button id="prev">‹ zurück</button><span id="barMid"></span><button id="next">weiter ›</button></div>
+  <button id="gps" class="pin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C7 15 5 12 5 9a7 7 0 0 1 14 0c0 3-2 6-7 12Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="9" r="2.3" fill="currentColor"/></svg><span id="gpsT">Wo sind wir?</span></button>
+  <div id="stat" role="status"></div>
+  <details id="jump"><summary>Etappe wählen</summary><div id="legs"></div></details>
+  <details id="opts"><summary>Einstellungen</summary><div id="optsBody">
+    <div class="opt" id="optTextSize"><span id="optTextSizeL">Schriftgröße</span><div class="seg" role="group" aria-labelledby="optTextSizeL"><button data-groesse="normal">normal</button><button data-groesse="gross">groß</button><button data-groesse="sehrgross">sehr groß</button></div></div>
+    <div class="opt" id="optTextFont"><span id="optTextFontL">Schrift</span><div class="seg" role="group" aria-labelledby="optTextFontL"><button data-schrift="hand">Handschrift</button><button data-schrift="druck" class="serif">Druckschrift</button></div></div>
+  </div></details>
+</div>
+<script>
+// Einstellungen für den Kartentext: Schriftgröße und Schriftart, gemerkt im Gerät
+(function(){const R=document.documentElement,
+ O={groesse:["roadtrip-groesse",["normal","gross","sehrgross"]],schrift:["roadtrip-schrift",["hand","druck"]]};
+ function set(k,v,keep){const o=O[k];if(o[1].indexOf(v)<0)v=o[1][0];R.setAttribute("data-"+k,v);
+  document.querySelectorAll("#optsBody button[data-"+k+"]").forEach(b=>b.setAttribute("aria-pressed",String(b.getAttribute("data-"+k)===v)));
+  if(keep){try{localStorage.setItem(o[0],v)}catch(e){}fit()}}
+ Object.keys(O).forEach(k=>{let v=null;try{v=localStorage.getItem(O[k][0])}catch(e){}set(k,v,false);
+  document.querySelectorAll("#optsBody button[data-"+k+"]").forEach(b=>b.addEventListener("click",()=>set(k,b.getAttribute("data-"+k),true)))})})();
+// fit(): Karte so einpassen, dass Text bis zum Ende über der Blätterleiste steht, ohne zu scrollen.
+// Reihenfolge: Text bis 3px kleiner, dann Kopfbild flacher (Himmel wird oben abgeschnitten, bis 150px),
+// dann Titel bis 30px, zuletzt Text bis 20px. Jeder Lauf beginnt wieder bei den vollen Werten.
+// fitCore() rechnet für eine beliebige Karte: o.T Text, o.H Titel, o.S Kopfbild, o.pad(v) setzt den oberen Abstand.
+// So werden auch die vorbereiteten Nachbarkarten vorab eingepasst und springen nach dem Wischen nicht mehr.
+var PAD0=246,fitGen=0;
+function setA(e,a,v){if(e.getAttribute(a)!==v)e.setAttribute(a,v)}
+function fitCore(o){const T=o.T,H=o.H,S=o.S,B=document.getElementById("bar");
+ T.style.fontSize=H.style.fontSize=S.style.height="";o.pad("");
+ const fs0=parseFloat(getComputedStyle(T).fontSize),hs0=parseFloat(getComputedStyle(H).fontSize),pad0=PAD0,
+  druck=document.documentElement.getAttribute("data-schrift")==="druck",floor=Math.min(fs0,druck?15:20);
+ const bottom=()=>{let y=T.offsetHeight,e=T;while(e){y+=e.offsetTop;e=e.offsetParent}return y},
+  fits=()=>bottom()<=window.innerHeight-B.offsetHeight-8,
+  // Sonne oder Mond nicht halb abschneiden: die Schnittkante darf nicht durch die große Scheibe laufen
+  disc=top=>[...S.querySelectorAll("circle")].find(c=>{const r=+c.getAttribute("r"),y=+c.getAttribute("cy");return r>=14&&y<200&&y-r<top+2&&y+r>top-2}),
+  cut=()=>{const h=S.clientHeight,w=S.clientWidth,k=Math.max(w/390,h/290),top=290-h/k;return top>0&&!!disc(top)};
+ let f=fs0,d=0,t=hs0,vb="0 0 390 290",par="xMidYMax slice";
+ while(!fits()&&f>fs0-3){f--;T.style.fontSize=f+"px"}
+ while(!(fits()&&!cut())&&d<140){d=Math.min(140,d+10);S.style.height=(290-d)+"px";o.pad(pad0-d)}
+ // Bei kleinster Bildhöhe und tief stehender Sonne: Ausschnitt so legen, dass die Scheibe ganz bleibt (unten fehlt dann ein Streifen Vordergrund)
+ if(cut()){const h=S.clientHeight,w=S.clientWidth,top=290-h/Math.max(w/390,h/290),c=disc(top),y0=Math.max(0,Math.floor(+c.getAttribute("cy")-+c.getAttribute("r")-4));
+  vb="0 "+y0+" 390 "+(290-y0);par="xMidYMin slice"}
+ // Attribute nur bei Änderung setzen: sonst malt der Browser das gefilterte Bild neu
+ setA(S,"viewBox",vb);setA(S,"preserveAspectRatio",par);
+ while(!fits()&&t>30){t=Math.max(30,t-2);H.style.fontSize=t+"px"}
+ while(!fits()&&f>floor){f--;T.style.fontSize=f+"px"}}
+function fit(){const g=id=>document.getElementById(id),T=g("text"),H=g("title"),S=g("scene"),C=g("card"),B=g("bar");
+ if(!T||!S||!C||!B)return;
+ if(document.body.classList.contains("home")){setA(S,"viewBox","0 0 390 290");setA(S,"preserveAspectRatio","xMidYMax slice");return}
+ C.style.paddingTop="";PAD0=parseFloat(getComputedStyle(C).paddingTop);fitGen++;
+ fitCore({T:T,H:H,S:S,pad:v=>C.style.paddingTop=v===""?"":v+"px"});
+ // „Wo sind wir?“ nie halb im weichen Rand der Blätterleiste: dann ganz unter die Leiste schieben
+ const G=g("gps");if(G){G.style.marginTop="";let y=0,e=G;while(e){y+=e.offsetTop;e=e.offsetParent}
+  const bt=window.innerHeight-B.offsetHeight,edge=bt+9;if(y<edge&&y>bt-G.offsetHeight/2)G.style.marginTop=(parseFloat(getComputedStyle(G).marginTop)+edge-y+2)+"px"}
+ if(typeof prepSoon==="function")prepSoon()}
+addEventListener("resize",()=>fit());document.getElementById("homeBtn").addEventListener("click",()=>setTimeout(fit));addEventListener("orientationchange",()=>setTimeout(fit,200));
+try{document.fonts&&document.fonts.ready.then(()=>fit())}catch(e){}
+</script>
+
+<script>
+const LEGS=/*LEGS*/;
+// Karte: [Etappe, km ab Etappenstart, Rubrik, Titel, Text]
+const CARDS=/*CARDS*/;
+const CAT=/*CAT*/;
+const WASH=["#CFE4EA","#D7E6DD","#DCE3EE","#EFE6CC","#CFE0E6","#D9E8E4"];
+const MON=["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+const $=id=>document.getElementById(id);
+// Aquarell-Kopfbilder: ein eigenes Motiv je Etappe, alle aus denselben Bausteinen
+const C={sky:"#BCD8E4",far:"#8DB2C6",mid:"#6C98AE",near:"#4B7B90",wood:"#2E5C58",water:"#9AC6D2",snow:"#FAF8F2",sun:"#F3DFA6",sand:"#E3D2A6",ink:"#22313A",teal:"#7CC7BF",rose:"#D9A9B6",leaf:"#8FB58C",gold:"#E8D58C"};
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const f0=n=>n.toFixed(0);
+// Tageszeit der aktuellen Karte: PH 0 = morgens, 1 = tagsüber, 2 = abends, 3 = nachts; PT = Fortschritt 0..1 innerhalb der Phase; TV = Variante
+let PH=1,PT=.5,TV=0;
+function mix(a,b,t){const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),x=p(a),y=p(b);return "#"+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,"0")).join("")}
+function tint(col){return PH===0?mix(col,"#F6C9B8",.8-.5*PT):PH===2?mix(col,mix("#F5C58A","#EE9A6C",PT),.55+.4*PT):PH===3?mix(col,"#33426B",.9):col}
+function sh(d,fill,op){return '<path d="'+d+'" fill="'+fill+'" fill-opacity="'+(op??.62)+'"/>'}
+function skyW(col,h,op){h=h||150;return sh("M-20 -20H410V"+h+"C330 "+(h+25)+" 250 "+(h-10)+" 170 "+(h+10)+"C100 "+(h+28)+" 40 "+h+" -20 "+(h+20)+"Z",tint(col||C.sky),op??.6)}
+// Sonne oder Mond: die Position folgt der Tageszeit, die Variante verschiebt sie leicht
+function sun(){const j=(TV*37%25)-12;let x,y,r=22,col,op=.88;
+ if(PH===0){x=44+90*PT;y=178-92*PT;r=30-8*PT;col=mix("#F3B79A","#F6E7B4",PT)}
+ else if(PH===1){x=130+140*PT;y=52+36*Math.pow(2*PT-1,2);col="#F6E7B4"}
+ else if(PH===2){x=268+82*PT;y=88+96*PT;r=22+12*PT;col=mix("#F4CF8E","#E98058",PT)}
+ else{x=70+250*PT;y=44+30*Math.pow(2*PT-1,2);return '<circle cx="'+f0(x+j)+'" cy="'+f0(y)+'" r="17" fill="#F4EFD8" fill-opacity=".95"/><circle cx="'+f0(x+j+7)+'" cy="'+f0(y-4)+'" r="14" fill="#3E4E78" fill-opacity=".55"/>'}
+ return '<circle cx="'+f0(x+j)+'" cy="'+f0(y)+'" r="'+f0(r)+'" fill="'+col+'" fill-opacity="'+op+'"/>'}
+// Bergkette: zackig oder (smooth) als Hügelzug
+function ridge(seed,base,amp,step,bot,smooth,x0,x1){const r=rng(seed+TV*101),p=[];x0=x0??-10;x1=x1??400;
+ for(let x=x0,i=0;x<=x1+step;x+=step*(.7+r()*.6),i++)p.push([Math.round(Math.min(x,x1)),Math.round(base-amp*(.25+r()*.75)*(i%2?1:.35))]);
+ let d="M"+x0+" "+bot+"L"+p[0][0]+" "+p[0][1];
+ if(smooth){for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i];d+="Q"+a[0]+" "+a[1]+" "+f0((a[0]+b[0])/2)+" "+f0((a[1]+b[1])/2)}d+="L"+x1+" "+p[p.length-1][1]}
+ else d+=p.slice(1).map(q=>"L"+q[0]+" "+q[1]).join("");
+ return {d:d+"L"+x1+" "+bot+"Z",p:p}}
+function caps(p,seed,n,size){const r=rng(seed);let d="";p.map((q,i)=>[q,i]).filter(o=>o[1]%2).sort((a,b)=>a[0][1]-b[0][1]).slice(0,n||3).forEach(o=>{const x=o[0][0],y=o[0][1],h=(size||14)+r()*10;
+ d+="M"+x+" "+y+"L"+f0(x+h*.6)+" "+f0(y+h)+"L"+f0(x+h*.15)+" "+f0(y+h*.8)+"L"+f0(x-h*.2)+" "+f0(y+h*1.25)+"L"+f0(x-h*.6)+" "+f0(y+h*.9)+"Z"});return sh(d,C.snow,.88)}
+function trees(seed,y,hmin,hvar,col,op,x0,x1){const r=rng(seed+TV*57);x0=x0??-10;x1=x1??400;let d="M"+x0+" "+(y+10);for(let x=x0;x<x1;){const w=8+r()*5,h=hmin+r()*hvar;d+="L"+f0(x+w/2)+" "+f0(y-h)+"L"+f0(x+w)+" "+f0(y-3+r()*3);x+=w}return sh(d+"L"+x1+" "+(y+10)+"Z",col||C.wood,op??.78)}
+function water(y,col,op){return sh("M-10 "+y+"H400V276C300 288 110 270 -10 284Z",col||C.water,op??.55)}
+function ground(y,col,op){return sh("M-10 "+y+"C90 "+(y-8)+" 250 "+(y+6)+" 400 "+(y-4)+"V278C300 288 110 272 -10 284Z",col,op??.6)}
+function road(xh,yh,col){return sh("M150 292C168 268 236 262 "+xh+" "+yh+"C"+(xh+16)+" "+(yh+16)+" 214 268 232 292Z",col||C.sand,.95)}
+function cone(x,base,h,w,col,op){return sh("M"+(x-w)+" "+base+"Q"+f0(x-w*.3)+" "+f0(base-h*.75)+" "+(x-7)+" "+(base-h)+"L"+(x+7)+" "+(base-h)+"Q"+f0(x+w*.3)+" "+f0(base-h*.75)+" "+(x+w)+" "+base+"Z",col||C.far,op??.62)
+ +sh("M"+(x-7)+" "+(base-h)+"L"+(x+7)+" "+(base-h)+"L"+f0(x+w*.2)+" "+f0(base-h*.62)+"L"+f0(x+w*.07)+" "+f0(base-h*.74)+"L"+x+" "+f0(base-h*.58)+"L"+f0(x-w*.09)+" "+f0(base-h*.72)+"L"+f0(x-w*.2)+" "+f0(base-h*.62)+"Z",C.snow,.9)}
+function rect(x,y,w,h,col,op){return sh("M"+x+" "+y+"h"+w+"v"+h+"h"+(-w)+"Z",col,op??.8)}
+function cabins(x,y,cols){let s="";cols.forEach((c,i)=>{const w=20+i%2*6,h=13+(i*5)%7,xx=x+i*27;s+=rect(xx,y-h,w,h,c,.85)+sh("M"+(xx-3)+" "+(y-h)+"L"+(xx+w/2)+" "+(y-h-9)+"L"+(xx+w+3)+" "+(y-h)+"Z",C.near,.85)+rect(xx+w/2-2.5,y-8,5,8,C.ink,.55)});return s}
+function birch(xs,y,h){let s="";xs.forEach((x,i)=>{const hh=h+(i*13)%16;s+='<ellipse cx="'+x+'" cy="'+(y-hh)+'" rx="'+(13+i%3*3)+'" ry="'+(17+i%2*4)+'" fill="'+(i%2?C.leaf:"#A9C59B")+'" fill-opacity=".72"/>'+rect(x-1.6,y-hh,3.2,hh,C.snow,.95)+rect(x-1.6,y-hh*.7,3.2,1.6,C.ink,.5)+rect(x-1.6,y-hh*.35,3.2,1.6,C.ink,.5)});return s}
+function puff(x,y,r,col,op){return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+(col||C.snow)+'" fill-opacity="'+(op??.75)+'"/>'}
+function line(d,col,w,op){return '<path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="'+w+'" stroke-opacity="'+(op??.8)+'" stroke-linecap="round" stroke-linejoin="round"/>'}
+
+const SCENES=[
+ // 0 Startbild
+ ()=>{const a=ridge(3,178,110,44,214),b=ridge(8,214,74,56,246);return skyW()+sun(118,70,24)+sh(a.d,C.far)+caps(a.p,3)+sh(b.d,C.near,.66)+trees(5,246,14,20)+water(252)},
+ // 1 Seattle → Kamloops: Stadt am Sund, Vulkan dahinter
+ ()=>{const b=ridge(11,226,40,60,250,1);return skyW("#C6DCE6")+sun(310,62,22)+cone(250,236,150,120)+sh(b.d,C.mid,.55)
+  +rect(40,196,16,54,C.near)+rect(60,178,20,72,C.near,.7)+rect(84,204,14,46,C.near)+rect(132,188,18,62,C.near,.72)+rect(154,208,16,42,C.near)+rect(174,198,13,52,C.near,.7)
+  +sh("M112 166L115 250H121L124 166Z",C.near,.85)+'<ellipse cx="118" cy="164" rx="15" ry="4.5" fill="'+C.near+'" fill-opacity=".9"/>'+line("M118 160V140",C.near,1.6)
+  +trees(12,252,8,12,C.wood,.75,196,400)+water(250)},
+ // 2 Kamloops → Prince George: trockene Hügel, Weidezaun, Fluss
+ ()=>{const a=ridge(21,186,60,70,220,1),b=ridge(22,222,46,80,250,1);let s=skyW("#E9DEC4",140)+sun(84,64,24)+sh(a.d,"#D8C79C",.7)+sh(b.d,"#BFA97A",.6);
+  const r=rng(23);for(let i=0;i<26;i++)s+=puff(f0(10+r()*370),f0(206+r()*40),f0(3+r()*3),"#7F9A7C",.6);
+  s+=ground(248,"#D9CBA0",.7)+sh("M-10 262C80 252 150 270 230 258C300 248 350 262 400 254V266C340 272 300 258 232 268C150 280 80 262 -10 274Z",C.water,.75);
+  for(let x=14;x<390;x+=34)s+=line("M"+x+" 252V236",C.ink,2,.6);return s+line("M-10 240H400M-10 246H400",C.ink,1.2,.5)},
+ // 3 Prince George → Fort St. John: Pass, dann Felder am Peace River
+ ()=>{const a=ridge(31,176,100,46,214),b=ridge(32,208,40,70,240,1);return skyW()+sun(300,58,22)+sh(a.d,C.far)+caps(a.p,31,2)+sh(b.d,C.mid,.55)+trees(33,240,10,14,C.wood,.75,-10,190)
+  +sh("M150 240C230 232 320 238 400 230V252H150Z",C.gold,.8)+sh("M110 250C210 244 320 250 400 244V264H110Z",C.leaf,.75)+sh("M-10 258C120 252 280 262 400 256V274C300 284 110 268 -10 280Z",C.gold,.7)
+  +sh("M-10 246C60 240 120 252 190 246C230 243 250 250 262 256C200 258 100 262 -10 262Z",C.water,.8)},
+ // 4 Fort St. John → Fort Nelson: endloser Wald, die Straße
+ ()=>{const a=ridge(41,214,34,90,236,1);return skyW("#C6DCE6",160)+sun(92,70,22)+sh(a.d,C.far,.5)+trees(42,236,8,10,C.mid,.6)+trees(43,250,14,18)+ground(250,C.wood,.5)+road(196,238)+line("M190 290C200 268 222 256 198 240",C.snow,1.6,.9)},
+ // 5 Fort Nelson → Muncho Lake: graue Rockies, jadegrüner See
+ ()=>{const a=ridge(51,170,120,40,214),b=ridge(52,210,80,50,244);return skyW()+sun(318,56,20)+sh(a.d,"#9DB0BD",.65)+caps(a.p,51,4)+sh(b.d,"#5E7F92",.66)+trees(53,246,10,14)+water(248,C.teal,.8)+sh("M-10 262C90 256 200 266 400 258V264C200 272 90 262 -10 270Z",C.snow,.5)},
+ // 6 Muncho Lake → Liard Hot Springs: Dampf über der Quelle im Wald
+ ()=>{const a=ridge(61,196,70,60,230,1);return skyW("#CFE0DC")+sh(a.d,C.far,.55)+trees(62,238,22,30,C.mid,.6)+trees(63,250,26,34)+water(250,C.teal,.7)
+  +puff(150,226,16)+puff(172,204,20)+puff(196,224,15)+puff(214,196,18)+puff(240,220,17)+puff(196,176,14,C.snow,.6)+puff(228,166,11,C.snow,.5)},
+ // 7 Liard Hot Springs → Watson Lake: Hängebrücke über den Liard
+ ()=>{const a=ridge(71,200,60,64,236,1);return skyW()+sun(70,60,22)+sh(a.d,C.far,.55)+trees(72,244,12,18,C.wood,.75,-10,120)+trees(73,244,12,18,C.wood,.75,280,400)+water(246,C.water,.7)
+  +line("M96 244V178M294 244V178",C.ink,4,.75)+line("M40 232Q70 200 96 180Q195 262 294 180Q322 200 352 232",C.ink,1.8,.75)+line("M40 232H352",C.ink,3.2,.75)
+  +[120,146,172,195,218,244,270].map(x=>line("M"+x+" 232V"+f0(232-Math.abs(x-195)*.42+0),C.ink,1,.6)).join("")},
+ // 8 Watson Lake → Whitehorse: der Schilderwald, dahinter der Teslin Lake
+ ()=>{const a=ridge(81,204,50,70,238,1);let s=skyW()+sun(312,60,22)+sh(a.d,C.far,.55)+trees(82,240,10,16,C.mid,.6)+water(244);
+  const cols=[C.near,C.rose,C.gold,C.leaf,C.snow,C.mid,C.sand],r=rng(83);
+  [54,112,170,228,286,340].forEach((x,i)=>{s+=line("M"+x+" 276V"+(176+i%2*10),C.ink,3,.7);for(let k=0;k<4;k++){const w=26+r()*18,y=182+i%2*10+k*17;s+=rect(f0(x-w/2+(r()-.5)*8),y,f0(w),11,cols[(i*3+k*2)%cols.length],.9)}});return s},
+ // 9 Whitehorse → Haines Junction: die weiße Wand der St.-Elias-Berge
+ ()=>{const a=ridge(91,168,130,38,222),b=ridge(92,224,36,80,248,1);return skyW()+sun(60,54,20)+sh(a.d,"#A9C3D2",.72)+caps(a.p,91,7,24)
+  +sh("M150 222C170 200 196 196 214 176C222 196 240 206 262 222Z",C.snow,.95)+sh(b.d,C.mid,.6)+trees(93,250,10,16)+ground(250,C.leaf,.45)},
+ // 10 Haines Junction → Tok: der Kluane Lake, die Straße am Ufer
+ ()=>{const a=ridge(101,176,104,44,216),b={d:"M-10 238V214C20 196 70 192 110 212C140 226 160 232 184 238Z"};return skyW()+sun(320,60,22)+sh(a.d,C.far)+caps(a.p,101,3)+sh(b.d,"#B9A98C",.6)
+  +sh("M120 236H400V280C330 288 250 276 190 282C160 270 140 252 120 236Z",C.teal,.72)+sh("M-10 236H120C140 252 160 270 190 282C120 276 60 284 -10 284Z",C.leaf,.5)
+  +sh("M60 292C96 270 130 252 124 238C150 252 170 270 150 292Z",C.sand,.95)},
+ // 11 Tok → Anchorage: die Vulkane der Wrangell-Berge, ein Gletscher
+ ()=>{const b=ridge(112,224,50,60,248,1);return skyW()+sun(346,50,18)+cone(96,230,130,104,C.far)+cone(232,232,156,120,"#9AB6CA")+cone(338,228,96,84,C.far,.5)
+  +sh(b.d,C.near,.6)+sh("M150 250C168 232 176 216 196 206C206 220 224 236 250 250Z",C.snow,.95)+line("M172 244Q190 226 196 212M214 244Q204 228 198 214",C.far,1.2,.7)+trees(113,250,10,14)+ground(252,C.leaf,.4)},
+ // 12 Anchorage → Talkeetna: Meeresarm, Chugach-Berge, Birken
+ ()=>{const a=ridge(121,178,96,46,220);return skyW("#C6DCE6")+sun(86,60,22)+sh(a.d,C.far)+caps(a.p,121,3)+water(220,C.water,.6)+sh("M-10 238C80 230 170 244 260 236C320 232 370 240 400 236V246C320 252 200 250 -10 252Z",C.sand,.6)
+  +birch([34,78,300,344,372],276,56)+trees(123,262,8,12,C.wood,.6,110,270)},
+ // 13 Talkeetna → Denali: der Berg
+ ()=>{const b=ridge(132,222,44,60,246,1);return skyW()+sun(56,58,18)
+  +sh("M20 232L70 178L104 190L150 96L182 70L204 84L232 62L262 110L290 150L320 170L370 232Z",C.snow,.97)+sh("M182 70L204 84L232 62L262 110L290 150L320 170L370 232H250L226 150L206 120Z",C.far,.42)
+  +sh("M20 232L70 178L104 190L150 96L160 140L120 232Z",C.far,.25)+sh(b.d,C.near,.62)+trees(133,248,12,18)+ground(250,"#C9A9A0",.35)+water(258)},
+ // 14 Denali → Fairbanks: Birkenwald, Fluss, Hügel
+ ()=>{const a=ridge(141,196,60,70,232,1);return skyW("#CFE0DC")+sun(300,64,24)+sh(a.d,C.far,.55)+trees(142,238,10,14,C.mid,.6)
+  +sh("M-10 268C80 240 150 262 210 246C270 232 330 244 400 236V250C330 256 280 248 220 262C150 280 80 262 -10 290Z",C.water,.8)+birch([22,60,104,292,336,374],284,60)},
+ // 15 Fairbanks → Tok: die Pipeline, tiefe Mitternachtssonne
+ ()=>{const a=ridge(151,206,50,80,236,1);let s=skyW("#EADBC0",150)+sun(196,196,34,"#F2C99A",.85)+sh(a.d,C.far,.6)+trees(152,246,10,14,C.wood,.7);
+  s+=ground(248,C.leaf,.45);for(let x=20;x<390;x+=52)s+=line("M"+x+" 268V"+(250+(x/52|0)%2*6),C.ink,3,.65);
+  return s+line("M-10 250L46 256L98 250L150 256L202 250L254 256L306 250L358 256L400 251",C.snow,7,1)+line("M-10 253L46 259L98 253L150 259L202 253L254 259L306 253L358 259L400 254",C.mid,1.4,.7)},
+ // 16 Tok → Dawson City: Top of the World, Höhenzug hinter Höhenzug
+ ()=>{let s=skyW()+sun(310,54,22);[[161,168,44,C.far,.4],[162,192,44,C.far,.6],[163,216,40,C.mid,.6],[164,240,36,C.near,.62],[165,264,30,C.wood,.6]].forEach(o=>{s+=sh(ridge(o[0],o[1],o[2],84,290,1).d,o[3],o[4])});
+  return s+line("M120 290C150 262 196 258 214 240C226 228 250 226 262 214",C.sand,3.2,.95)},
+ // 17 Dawson City → Whitehorse: der Yukon, ein Raddampfer
+ ()=>{const a=ridge(171,204,54,76,238,1);return skyW()+sun(74,60,22)+sh(a.d,C.far,.55)+trees(172,240,10,16,C.wood,.72)+water(240,C.water,.7)
+  +rect(150,244,104,12,C.snow,.97)+rect(162,228,70,16,C.snow,.97)+rect(176,218,34,10,C.snow,.97)+rect(186,200,7,18,C.ink,.75)+rect(162,234,70,2,C.near,.8)
+  +'<circle cx="262" cy="246" r="15" fill="'+C.rose+'" fill-opacity=".9"/>'+line("M262 231V261M247 246H277M251 235L273 257M273 235L251 257",C.ink,1.2,.6)+line("M140 258H290",C.near,1.4,.6)},
+ // 18 Whitehorse → Skagway: Emerald Lake und die Dünen von Carcross
+ ()=>{const a=ridge(181,176,104,44,216);return skyW()+sun(322,56,20)+sh(a.d,C.far)+caps(a.p,181,3)+trees(182,222,10,14,C.wood,.72)
+  +sh("M-10 224H400V250C300 258 110 246 -10 254Z","#6FCDB4",.8)+sh("M40 236C120 230 220 242 330 234C250 246 130 248 40 236Z","#B9E6D6",.8)
+  +sh("M-10 262C60 240 130 262 200 248C270 236 340 258 400 244V282C300 290 110 276 -10 286Z",C.sand,.92)+sh("M120 262C170 250 210 262 250 252C220 268 170 270 120 262Z","#CDB988",.6)},
+ // 19 Skagway → Whitehorse: der Fjord, steile Wände, bunte Häuser
+ ()=>{return skyW()+sun(196,60,20)+sh("M-10 250V96L40 70L92 132L120 190L150 250Z",C.near,.66)+sh("M400 250V84L352 60L306 120L276 184L250 250Z",C.mid,.62)
+  +sh("M40 70L58 94L46 90L38 100L30 92Z M352 60L366 82L356 79L348 88L340 80Z",C.snow,.9)+sh("M120 250L170 196L200 214L232 190L278 250Z",C.far,.5)+water(246,C.water,.7)
+  +cabins(118,250,[C.rose,C.gold,C.snow,C.teal,C.rose,C.sand])+trees(193,250,8,12,C.wood,.7,-10,110)+trees(194,250,8,12,C.wood,.7,292,400)},
+ // 20 Whitehorse → Atlin: der große See, Gletscher, Inselberg
+ ()=>{const a=ridge(201,170,110,42,214);return skyW()+sun(70,56,20)+sh(a.d,C.far)+caps(a.p,201,4,18)+sh("M230 214C246 196 262 190 276 172C286 190 300 202 318 214Z",C.snow,.95)
+  +water(214,C.water,.62)+sh("M96 236C120 196 150 176 176 196C196 210 214 226 232 236Z",C.near,.7)+sh("M150 184L164 194L156 196L150 204L142 196Z",C.snow,.9)+trees(203,238,6,8,C.wood,.7,96,232)
+  +trees(204,262,12,18,C.wood,.75,-10,90)+trees(205,262,12,18,C.wood,.75,300,400)},
+ // 21 Atlin → Whitehorse: Abendlicht über See und Hügeln
+ ()=>{const a=ridge(211,196,56,80,230,1),b=ridge(212,226,36,90,250,1);return skyW("#EADBC0",156)+sun(200,150,40,"#F2C99A",.85)+sh(a.d,C.far,.6)+sh(b.d,C.near,.6)+trees(213,250,10,14)+water(252,"#C9D6D2",.7)
+  +sh("M150 262C180 258 220 258 250 262C220 268 180 268 150 262Z","#F2C99A",.7)}
+];
+const SCENE_CACHE={};
+const WCF='<defs><filter id="wc" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="3" seed="SEED" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="12" result="d"/><feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="2" seed="9" result="g"/><feColorMatrix in="g" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -0.9 1.2" result="ga"/><feComposite in="d" in2="ga" operator="in"/></filter></defs>';
+// n = Etappe (0 = Startbild), ph/pt = Tageszeit, v = Variante (andere Berge, Bäume, Wolken, Sterne)
+function scene(n,ph,pt,v){ph=ph??1;pt=Math.max(0,Math.min(1,pt??.5));v=v||0;const q=Math.round(pt*6),k=n+"|"+ph+"|"+q+"|"+v;if(SCENE_CACHE[k])return SCENE_CACHE[k];PH=ph;PT=q/6;TV=v;
+ const r=rng(n*31+v*7+ph);let over="",stars="",clouds="";
+ if(ph!==3)for(let i=0,c=v%3;i<c;i++){const x=40+r()*300,y=30+r()*50,w=26+r()*22;clouds+='<ellipse cx="'+f0(x)+'" cy="'+f0(y)+'" rx="'+f0(w)+'" ry="'+f0(7+r()*4)+'" fill="'+(ph===2?"#F8DDC0":C.snow)+'" fill-opacity=".7"/><ellipse cx="'+f0(x+w*.5)+'" cy="'+f0(y+5)+'" rx="'+f0(w*.7)+'" ry="'+f0(6+r()*3)+'" fill="'+(ph===2?"#F8DDC0":C.snow)+'" fill-opacity=".6"/>'}
+ if(ph===0)over+=sh("M-10 196C90 188 250 204 400 194V234C250 242 90 230 -10 238Z",C.snow,.5*(1-PT))+sh("M-20 -20H410V300H-20Z","#F2B9A2",.12*(1-PT));
+ if(ph===2)over+=sh("M-20 -20H410V300H-20Z","#E8875A",.08+.16*PT);
+ if(ph===3){over+=sh("M-20 -20H410V300H-20Z","#1C2747",.5);for(let i=0;i<26;i++)stars+='<circle cx="'+f0(r()*390)+'" cy="'+f0(r()*150)+'" r="'+(0.7+r()*1.1).toFixed(1)+'" fill="#F4EFD8" fill-opacity="'+(0.5+r()*.5).toFixed(2)+'"/>'}
+ let body=SCENES[n]();
+ // nachts steht der Mond über dem Dunkel, nicht darunter
+ let moon="";if(ph===3){moon=sun();body=body.replace(moon,"")}
+ return SCENE_CACHE[k]=WCF.replace("SEED",n+3)+'<g filter="url(#wc)">'+body.replace(/^(<path[^>]*>)/,"$1"+clouds)+over+'</g>'+stars+moon}
+
+// Tageszeit des Kopfbilds nach dem tatsächlichen Sonnenstand.
+// Mit Standort: Ort, Datum und Uhrzeit des Geräts. Ohne Standort: Ort und Datum der aktuellen Karte laut Reiseroute, dazu die Uhrzeit des Geräts als Ortszeit dort.
+let lastPos=null;try{lastPos=JSON.parse(localStorage.getItem("roadtrip-ort")||"null")}catch(e){}
+function setPos(lat,lon){lastPos=[lat,lon,Date.now()];try{localStorage.setItem("roadtrip-ort",JSON.stringify(lastPos))}catch(e){}}
+// Sonnenhöhe e in Grad und Stundenwinkel H (negativ = Vormittag) für Zeitpunkt d (UTC) und Ort
+function sunAt(d,lat,lon){const n=Math.floor((d-Date.UTC(d.getUTCFullYear(),0,0))/864e5),dec=-23.44*Math.cos(2*Math.PI*(n+10)/365)*Math.PI/180,
+ st=((d.getUTCHours()+d.getUTCMinutes()/60+lon/15)%24+24)%24,H=(st-12)*15,p=lat*Math.PI/180;
+ return {e:Math.asin(Math.sin(p)*Math.sin(dec)+Math.cos(p)*Math.cos(dec)*Math.cos(H*Math.PI/180))*180/Math.PI,H:H,max:90-Math.abs(lat-dec*180/Math.PI)}}
+function placeAt(leg,km){const p=LEGS[leg].p;for(let k=0;k<p.length-1;k++)if(km<=p[k+1][3]){const f=(km-p[k][3])/(p[k+1][3]-p[k][3]||1);return [p[k][1]+f*(p[k+1][1]-p[k][1]),p[k][2]+f*(p[k+1][2]-p[k][2])]}return [p[p.length-1][1],p[p.length-1][2]]}
+function dayPhase(i){const now=new Date();let d,lat,lon;
+ if(lastPos&&Date.now()-(lastPos[2]||0)<432e5){d=now;lat=lastPos[0];lon=lastPos[1]}
+ else{const c=CARDS[i??idx],q=placeAt(c[0],c[1]),dt=LEGS[c[0]].d.split("-");lat=q[0];lon=q[1];
+  // Sommerzeit an der Route: Alaska UTC−8, sonst UTC−7
+  const tz=(lon<-141||(lat<59.9&&lat>59.2&&lon<-134.9))?-8:-7;
+  d=new Date(Date.UTC(+dt[0],dt[1]-1,+dt[2],now.getHours()-tz,now.getMinutes()))}
+ const s=sunAt(d,lat,lon),cl=x=>Math.max(0,Math.min(1,x));
+ if(s.e<-6)return [3,cl(((s.H<0?s.H+360:s.H)-90)/180)];
+ // Schwelle zwischen Morgen/Abend und Tag: 15 Grad, im Winter mit flacher Sonne entsprechend weniger
+ const th=Math.max(2,Math.min(15,s.max*.55));
+ if(s.e<th)return s.H<0?[0,cl((s.e+6)/(th+6))]:[2,cl(1-(s.e+6)/(th+6))];
+ return [1,cl(.5+s.H/150)]}
+// Kopfbild einer Karte (Tageszeit und Variante wie bei paint()); i<0 = Startbild
+function artFor(i){const p=dayPhase(i<0?idx:i);return [i<0?0:CARDS[i][0]+1,p[0],p[1],i<0?0:i%7]}
+// Bild in eine Ebene schreiben, nur wenn es sich ändert (jedes Neuschreiben kostet einen teuren Filterdurchlauf).
+// Jede Ebene hat ihren eigenen Filternamen, damit sich die drei Bilder nicht gegenseitig den Filter wegnehmen.
+function setArt(S,a){const h=scene(a[0],a[1],a[2],a[3]);if(S._h===h)return 0;S._h=h;const f=S.dataset.f;
+ S.innerHTML=h.split('id="wc"').join('id="wc'+f+'"').split("url(#wc)").join("url(#wc"+f+")");return 1}
+function paint(){const home=document.body.classList.contains("home"),a=artFor(home?-1:idx);document.body.classList.toggle("night",a[1]===3);
+ setArt($("scene"),a);if(typeof prepSoon==="function")prepSoon()}
+let idx=0, follow=false, watchId=null, here=null, lock=null;
+function save(){try{localStorage.setItem("roadtrip-karte",idx)}catch(e){}}
+function saved(){try{const v=localStorage.getItem("roadtrip-karte");return v===null?null:Math.max(0,Math.min(CARDS.length-1,+v||0))}catch(e){return null}}
+
+// Nächster benannter Punkt zur Kilometerangabe
+function near(leg,km){const p=LEGS[leg].p;let b=p[0];for(const q of p)if(Math.abs(q[3]-km)<Math.abs(b[3]-km))b=q;
+ const d=Math.round(km-b[3]);if(Math.abs(d)<=6)return (b[3]===0||b[3]===LEGS[leg].km?"in ":"bei ")+b[0];
+ return Math.abs(d)+" km "+(d>0?"hinter ":"vor ")+b[0]}
+
+function strip(leg,km){const L=LEGS[leg],x=k=>14+312*k/L.km,y=k=>19+3*Math.sin(k/L.km*9);
+ let d="M14 "+y(0).toFixed(1);for(let k=1;k<=40;k++){const kk=L.km*k/40;d+="L"+x(kk).toFixed(1)+" "+y(kk).toFixed(1)}
+ let s='<path class="l" d="'+d+'" style="stroke-width:1.5;stroke-dasharray:1 7"/>';
+ CARDS.forEach(c=>{if(c[0]===leg)s+='<circle cx="'+x(c[1]).toFixed(1)+'" cy="'+y(c[1]).toFixed(1)+'" r="2.2" fill="#22313A" opacity=".55"/>'});
+ if(here&&here.leg===leg)s+='<circle cx="'+x(here.km).toFixed(1)+'" cy="'+y(here.km).toFixed(1)+'" r="11" fill="none" stroke="#2F6F84" stroke-width="1.6" stroke-dasharray="3 3"/>';
+ s+='<circle cx="'+x(km).toFixed(1)+'" cy="'+y(km).toFixed(1)+'" r="6.5" fill="#2F6F84"/>';
+ return s}
+
+// Kartentext in einen Kartenbereich schreiben (sichtbare Karte oder vorbereiteter Nachbar)
+function fill(P,i){const c=CARDS[i],L=LEGS[c[0]],q=s=>P.querySelector(s),dt=L.d.split("-");
+ q(".day").textContent="Etappe "+(c[0]+1)+" von "+LEGS.length+" · "+(+dt[2])+". "+MON[dt[1]-1];
+ q(".leg").textContent=L.a+" → "+L.b;
+ const st=strip(c[0],c[1]),sv=q(".strip");if(sv._h!==st){sv._h=st;sv.innerHTML=st}
+ q(".where").textContent="km "+c[1]+" von "+L.km+" · "+near(c[0],c[1]);
+ q(".cat").textContent=CAT[c[2]];q("h2").textContent=c[3];q(".text").textContent=c[4]}
+function show(i,pop){idx=Math.max(0,Math.min(CARDS.length-1,i));
+ document.body.classList.remove("home");
+ document.body.style.setProperty("--wash",WASH[(idx*3+2)%WASH.length]);
+ paint();fill($("pane"),idx);
+ $("prev").disabled=idx===0;$("next").disabled=idx===CARDS.length-1;
+ if(pop){const b=$("body");b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop")}
+ document.querySelectorAll("#legs button").forEach((b,k)=>b.classList.toggle("cur",k===CARDS[idx][0]));
+ save();quiet++;cueShown();quiet--;fit()}
+
+// ---- Standort: Position auf die Etappen projizieren ----
+function project(lat,lon){const out=[];
+ LEGS.forEach((L,li)=>{let best=null;
+  for(let k=0;k<L.p.length-1;k++){const a=L.p[k],b=L.p[k+1],f=Math.cos((a[1]+b[1])/2*Math.PI/180);
+   const ax=a[2]*f*111.32,ay=a[1]*110.57,bx=b[2]*f*111.32,by=b[1]*110.57,px=lon*f*111.32,py=lat*110.57;
+   const dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy||1)));
+   const d=Math.hypot(px-ax-t*dx,py-ay-t*dy);
+   if(!best||d<best.d)best={leg:li,d:d,km:a[3]+t*(b[3]-a[3])}}
+  out.push(best)});
+ return out}
+function locate(lat,lon,now){const all=project(lat,lon),min=Math.min(...all.map(o=>o.d));
+ const day=o=>Math.abs((new Date(LEGS[o.leg].d+"T12:00:00")-now)/864e5);
+ const trip=now>=new Date("2027-05-16")&&now<=new Date("2027-06-22"),cur=CARDS[idx][0];
+ const cand=all.filter(o=>o.d<=min+4);
+ // Mehrfach befahrene Strecken: während der Reise entscheidet das Datum, sonst die aktuell offene Etappe
+ cand.sort((p,q)=>trip?day(p)-day(q):Math.abs(p.leg-cur)-Math.abs(q.leg-cur));
+ return cand[0]}
+function cardAt(leg,km){let r=-1,first=-1;CARDS.forEach((c,i)=>{if(c[0]===leg){if(first<0)first=i;if(c[1]<=km+1.5)r=i}});return r<0?first:r}
+function nextAfter(leg,km){for(const c of CARDS)if(c[0]===leg&&c[1]>km+1.5)return c[1]-km;return null}
+
+function stripNow(){const st=strip(CARDS[idx][0],CARDS[idx][1]),sv=$("strip");if(sv._h!==st){sv._h=st;sv.innerHTML=st}}
+function onPos(p){const o=locate(p.coords.latitude,p.coords.longitude,new Date());here=o;setPos(p.coords.latitude,p.coords.longitude);paint();
+ const L=LEGS[o.leg];
+ if(o.d>80){$("stat").textContent="Ihr seid gerade etwa "+Math.round(o.d/10)*10+" km von der Route entfernt. Die nächstgelegene Stelle liegt auf der Etappe "+L.a+" → "+L.b+".";
+  if(follow){follow=false;show(cardAt(o.leg,o.km),true);stop()}return}
+ const n=nextAfter(o.leg,o.km);
+ $("stat").textContent="Ihr seid bei km "+Math.round(o.km)+" ("+near(o.leg,Math.round(o.km))+")."+(n===null?" Das war die letzte Karte dieser Etappe.":" Nächste Karte in "+Math.max(1,Math.round(n))+" km.");
+ if(follow){const t=cardAt(o.leg,o.km);if(t!==idx)arrive(t);else{cuePos=true;stripNow()}}
+ else stripNow();
+ notice()}
+function onErr(e){stop();$("stat").textContent=e&&e.code===1?"Der Standort ist nicht freigegeben. Erlaubt die Ortung für diese Seite oder blättert einfach selbst.":"Der Standort lässt sich gerade nicht bestimmen. Blättert einfach selbst oder wählt die Etappe."}
+function stop(){follow=false;if(watchId!==null){try{navigator.geolocation.clearWatch(watchId)}catch(e){}watchId=null}
+ if(lock){try{lock.release()}catch(e){}lock=null}
+ $("gps").classList.remove("on");$("gpsT").textContent="Wo sind wir?";notice()}
+function start(){document.body.classList.remove("home");if(document.body.dataset.fresh){show(saved()??0);delete document.body.dataset.fresh}
+ if(!("geolocation" in navigator)){onErr();return}
+ follow=true;$("gps").classList.add("on");$("gpsT").textContent="fährt mit …";$("stat").textContent="Suche Standort …";
+ try{if(watchId!==null)navigator.geolocation.clearWatch(watchId);
+  watchId=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:20000,timeout:60000})}catch(e){onErr()}
+ // Bildschirm anlassen, solange die Karte mitfährt
+ try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(l=>{lock=l}).catch(()=>{})}catch(e){}
+ cuePos=false;notice()}
+// Blättern durch die Nutzer: Mitfahren pausiert. how=1: ohne kleine Einblend-Animation (Wischen/Überblenden zeigt den Wechsel schon)
+function manual(i,how){quiet++;if(follow){stop();$("stat").textContent="Mitfahren pausiert. Tippt auf „Wo sind wir?“, um zum Standort zurückzuspringen."}quiet--;show(i,!how)}
+
+// ---- Hinweise bei neuen Karten (Ton, Vibration), verpasste Karten, Vorlesen ----
+// Alles in try/catch: Audio, Sprache, Vibration und localStorage dürfen in jeder Umgebung fehlen.
+var quiet=0,missed=[],cuePos=false,actx=null,autoT=0,SS=null,voice=null,spIdx=-1,spTok=0,spAt=0,spUnlocked=false;
+function optGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function optSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+var soundOn=optGet("roadtrip-ton")!=="0",autoRead=optGet("roadtrip-vorlesen")==="1";
+try{if(window.speechSynthesis&&window.SpeechSynthesisUtterance)SS=window.speechSynthesis}catch(e){SS=null}
+const SVG=(d,w)=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="'+(w||2.2)+'" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>';
+const IC_PIN='<path d="M12 21C7 15 5 12 5 9a7 7 0 0 1 14 0c0 3-2 6-7 12Z"/><circle cx="12" cy="9" r="2.2"/>',
+ IC_CARDS='<path d="M8 6.5h10.5a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V7.5a1 1 0 0 1 1-1Z"/><path d="M4.5 16.5V5a1 1 0 0 1 1-1H15"/>',
+ IC_X='<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+ IC_SPK='<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4Z"/><path d="M15.5 9.2c1 .8 1.5 1.8 1.5 2.8s-.5 2-1.5 2.8"/><path d="M18 6.8c1.7 1.4 2.6 3.2 2.6 5.2s-.9 3.8-2.6 5.2"/>';
+
+function unlockAudio(){try{if(!actx){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;actx=new A()}
+ if(actx.state==="suspended"){const r=actx.resume();r&&r.catch&&r.catch(()=>{})}
+ const b=actx.createBuffer(1,1,22050),s=actx.createBufferSource();s.buffer=b;s.connect(actx.destination);s.start(0)}catch(e){}}
+// Zwei leise Töne (E5, dann H5), weich ein- und ausgeblendet. Gibt 1 zurück, wenn gespielt.
+function chime(){try{if(!actx)return 0;if(actx.state==="suspended"){const r=actx.resume();r&&r.catch&&r.catch(()=>{})}
+ const t=actx.currentTime+.04;[[659.25,0],[987.77,.18]].forEach(n=>{const o=actx.createOscillator(),g=actx.createGain();
+  o.type="sine";o.frequency.value=n[0];g.gain.setValueAtTime(0,t+n[1]);g.gain.linearRampToValueAtTime(.13,t+n[1]+.025);g.gain.exponentialRampToValueAtTime(.0008,t+n[1]+.9);
+  o.connect(g);g.connect(actx.destination);o.start(t+n[1]);o.stop(t+n[1]+.95)});return 1}catch(e){return 0}}
+
+// Eine Karte kommt durch den Standort (nicht durch Blättern)
+function arrive(t){const cur=idx,sync=cuePos,same=CARDS[t][0]===CARDS[cur][0];cuePos=true;
+ if(missed.length&&CARDS[missed[0]][0]!==CARDS[t][0])missed=[];
+ if(sync&&same&&t>cur+1){for(let k=cur+1;k<t;k++)if(missed.indexOf(k)<0)missed.push(k);missed.sort((a,b)=>a-b)}
+ xfade(t);
+ // Erste Ortung nach dem Antippen und Rücksprünge durch GPS-Zittern: still
+ if(!sync||(same&&t<cur))return;
+ const ch=soundOn?chime():0;try{navigator.vibrate&&navigator.vibrate(150)}catch(e){}
+ if(autoRead&&spUnlocked&&SS){clearTimeout(autoT);autoT=setTimeout(()=>{if(idx===t&&follow)say(t)},ch?950:120)}}
+
+// Nach jedem show(): gesehene Karte abhaken, Vorlesen einer anderen Karte beenden, Hinweis aktualisieren
+function cueShown(){if(!missed)return;
+ if(missed.length){if(idx===missed[missed.length-1])missed=[];else{const k=missed.indexOf(idx);if(k>=0)missed.splice(k,1)}}
+ if(spIdx>=0&&spIdx!==idx)stopSpeak();notice()}
+
+// Welcher Hinweis gehört zu Karte i (fl = fährt mit, ms = Liste verpasster Karten)?
+function noticeKey(i,fl,ms){const pc=here&&here.d<=80?cardAt(here.leg,here.km):-1,browsing=!fl&&pc>=0&&i!==pc;
+ return ms.length&&!browsing?"m"+ms.length:browsing?"b":""}
+// Verpasste Karten, wie sie nach dem Ansehen von Karte i aussähen (gleiche Regel wie cueShown)
+function missedAfter(i){let m=missed.slice();if(m.length){if(i===m[m.length-1])m=[];else{const k=m.indexOf(i);if(k>=0)m.splice(k,1)}}return m}
+function noticeHTML(k,m,ids){const I=x=>ids?' id="'+x+'"':"";if(!k)return "";
+ if(k==="b")return '<button type="button" class="pill back"'+I("pillBack")+'>'+SVG(IC_PIN)+'<span>Zurück zum Standort</span></button>';
+ return '<span class="pillRow"><button type="button" class="pill"'+I("pillMiss")+'>'+SVG(IC_CARDS)+'<span>'+m+(m===1?" Karte":" Karten")+' verpasst · ansehen</span></button>'+
+  '<button type="button" class="pill pillX"'+I("pillMissX")+' aria-label="Hinweis auf verpasste Karten ausblenden">'+SVG(IC_X,2.4)+'</button></span>'}
+function notice(){const n=$("notice");if(!n||!missed)return;
+ const k=noticeKey(idx,follow,missed);
+ if(n.dataset.k===k)return;n.dataset.k=k;n.innerHTML=noticeHTML(k,missed.length,true);
+ if(k==="b")$("pillBack").onclick=()=>{unlockAudio();start()};
+ else if(k){$("pillMiss").onclick=()=>{const f=missed[0];if(f!==undefined)manual(f)};
+  $("pillMissX").onclick=()=>{missed=[];notice()}}
+ // Ein Hinweis kommt oder geht: Karte neu einpassen, damit der Text nicht unter die Leiste rutscht
+ if(!quiet)fit()}
+
+// Vorlesen
+function pickVoice(){try{const v=SS.getVoices()||[],de=v.filter(x=>/^de([-_]|$)/i.test(x.lang||""));
+ voice=de.find(x=>/^de[-_]DE/i.test(x.lang)&&x.localService)||de.find(x=>/^de[-_]DE/i.test(x.lang))||de[0]||null}catch(e){voice=null}}
+function spPressed(on){const b=$("speak");if(b){b.setAttribute("aria-pressed",on?"true":"false");b.setAttribute("aria-label",on?"Vorlesen beenden":"Vorlesen")}}
+function stopSpeak(){spTok++;spIdx=-1;clearTimeout(autoT);try{SS&&SS.cancel()}catch(e){}spPressed(false)}
+function say(i){if(!SS||!CARDS[i])return;stopSpeak();if(!voice)pickVoice();
+ const tok=++spTok,c=CARDS[i];spIdx=i;spAt=Date.now();
+ const mk=s=>{const u=new SpeechSynthesisUtterance(s);u.lang="de-DE";if(voice)u.voice=voice;u.rate=.95;return u};
+ let ti=String(c[3]).trim();if(!/[.!?…:]$/.test(ti))ti+=".";
+ const end=()=>{if(tok===spTok){spIdx=-1;spPressed(false)}};
+ try{const a=mk(ti),b=mk(c[4]);a.onerror=e=>{if(!e||(e.error!=="interrupted"&&e.error!=="canceled"))end()};b.onend=end;b.onerror=end;
+  spPressed(true);SS.speak(a);SS.speak(b)}catch(e){end()}}
+function updHint(){const h=$("optVoiceHint");if(h)h.hidden=!(autoRead&&!spUnlocked)}
+function setupCues(){
+ try{["gps","gpsHome"].forEach(id=>{const b=$(id);b&&b.addEventListener("click",unlockAudio)})}catch(e){}
+ const body=$("optsBody"),row=(id,txt,on)=>{const l=document.createElement("label");l.className="opt tog";l.id=id;
+  l.innerHTML='<input type="checkbox" id="'+id+'In"'+(on?" checked":"")+'><span class="tg" aria-hidden="true"></span><span class="tl">'+txt+'</span>';body&&body.appendChild(l);return l.querySelector("input")};
+ const s=row("optSound","Ton bei neuer Karte",soundOn);
+ s.onchange=()=>{soundOn=s.checked;optSet("roadtrip-ton",soundOn?"1":"0");if(soundOn){unlockAudio();chime()}};
+ if(!SS)return;
+ const sp=document.createElement("button");sp.type="button";sp.id="speak";sp.setAttribute("aria-pressed","false");sp.setAttribute("aria-label","Vorlesen");sp.innerHTML=SVG(IC_SPK,2);
+ sp.onclick=()=>{if(spIdx>=0){stopSpeak();return}spUnlocked=true;updHint();say(idx)};
+ const mid=$("barMid");mid&&mid.appendChild(sp);
+ const v=row("optVoice","Neue Karten automatisch vorlesen",autoRead);
+ const h=document.createElement("p");h.className="optHint";h.id="optVoiceHint";h.textContent="Tippt dafür einmal auf den Lautsprecher.";body&&body.appendChild(h);
+ v.onchange=()=>{autoRead=v.checked;optSet("roadtrip-vorlesen",autoRead?"1":"0");updHint()};updHint();
+ pickVoice();try{SS.addEventListener("voiceschanged",pickVoice)}catch(e){try{SS.onvoiceschanged=pickVoice}catch(e2){}}
+ document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&spIdx>=0)stopSpeak()});
+ // Manche Browser melden das Ende nie: Knopf zurücksetzen, wenn nichts mehr gesprochen wird
+ setInterval(()=>{try{if(spIdx>=0&&Date.now()-spAt>3000&&!SS.speaking&&!SS.pending)stopSpeak()}catch(e){}},1500)}
+try{setupCues()}catch(e){}
+
+$("prev").onclick=()=>step(-1);$("next").onclick=()=>step(1);
+$("gps").onclick=()=>follow?(stop(),$("stat").textContent=""):start();
+$("gpsHome").onclick=start;
+$("go").onclick=()=>{delete document.body.dataset.fresh;show(saved()??0,true)};
+$("homeBtn").onclick=()=>{stop();document.body.dataset.fresh=1;document.body.classList.add("home");paint();window.scrollTo(0,0)};
+// ---- Blättern mit Bewegung: Wischen folgt dem Finger, Knöpfe und Pfeiltasten schieben, GPS blendet über ----
+// Drei Bildebenen (ART.c = aktuelle Karte mit id="scene", ART.p/ART.n = vorige/nächste) und zwei Textbereiche (GH.p/GH.n)
+// werden im Leerlauf vorbereitet: Bild gemalt, Text eingepasst. Während der Bewegung werden nur noch transform/opacity
+// verändert, also nichts neu gemalt oder gemessen. Nach dem Landen bekommt die sichtbare Karte den neuen Inhalt
+// (pixelgleich mit dem Nachbarn), die Bildebenen tauschen nur ihre Rollen.
+const PANE=$("pane"),ART={c:$("scene")},GH={},RM=()=>{try{return matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){return false}};
+["p","n"].forEach((k,j)=>{const w=ART.c.parentNode.cloneNode(true),S=w.firstChild;w.classList.remove("cur");S.removeAttribute("id");S.dataset.f="bc"[j];S._h="";S.innerHTML="";
+ ART.c.parentNode.after(w);ART[k]=S;
+ const g=PANE.cloneNode(true);g.removeAttribute("id");g.querySelectorAll("[id]").forEach(e=>e.removeAttribute("id"));g.classList.add("ghost");g.setAttribute("aria-hidden","true");g.inert=true;
+ g.querySelector(".notice").innerHTML="";delete g.querySelector(".notice").dataset.k;
+ PANE.after(g);GH[k]=g});
+const W$=e=>e.parentNode,tr=(e,x)=>{e.style.transform=x===null?"":"translate3d("+x+"px,0,0)"};
+let prepT=0,X=null,G=null,dragEnd=0,MV={};
+// Nachbar k (p/n) für Karte i vorbereiten. Rückgabe 1, wenn das Bild neu geschrieben werden musste.
+function prepSide(k,i){const S=ART[k],g=GH[k];if(i<0||i>=CARDS.length)return 0;
+ const fresh=setArt(S,artFor(i)),m=missedAfter(i),nk=noticeKey(i,false,m),
+  sig=i+"|"+nk+"|"+(nk[0]==="m"?m.length:"")+"|"+fitGen+"|"+innerWidth+"x"+innerHeight+"|"+S._h.length;
+ if(g._sig!==sig||fresh){g._sig=sig;fill(g,i);const n=g.querySelector(".notice");n.innerHTML=noticeHTML(nk,m.length,false);
+  g.style.setProperty("--wash",WASH[(i*3+2)%WASH.length]);
+  fitCore({T:g.querySelector(".text"),H:g.querySelector("h2"),S:S,pad:v=>g.style.top=v===""?"":v+"px"})}
+ else{const c=CARDS[i],st=strip(c[0],c[1]),sv=g.querySelector(".strip");if(sv._h!==st){sv._h=st;sv.innerHTML=st}}
+ return fresh}
+function prep(){clearTimeout(prepT);prepT=0;if(document.body.classList.contains("home")||X||(G&&G.axis))return 0;
+ return prepSide("p",idx-1)|prepSide("n",idx+1)}
+function prepSoon(){if(prepT)return;prepT=setTimeout(()=>{prepT=0;const r=window.requestIdleCallback;r?r(()=>prep(),{timeout:300}):prep()},60)}
+// Alle Ebenen in Ruhelage
+function rest(){document.body.classList.remove("slid","now");[ART.c,ART.p,ART.n].forEach(S=>{const w=W$(S);tr(w,null);w.style.opacity="";w.classList.remove("out")});
+ [PANE,GH.p,GH.n].forEach(e=>{tr(e,null);e.style.opacity=""});document.body.classList.remove("swp")}
+// Steht der Teil unter der Karte nach dem Wechsel zu Nachbar k woanders?
+function moves(k){const g=GH[k];return Math.abs(g.offsetTop+g.offsetHeight-PANE.offsetTop-PANE.offsetHeight)>1}
+// Lage während einer Bewegung: x = Versatz der aktuellen Karte
+function place(x,Wd){tr(W$(ART.c),x);tr(PANE,x);
+ const side=x<0&&idx<CARDS.length-1?"n":x>0&&idx>0?"p":"";document.body.classList.toggle("slid",!!side&&!!MV[side]);
+ ["p","n"].forEach(k=>{const on=k==="n"?x<0&&idx<CARDS.length-1:x>0&&idx>0,w=W$(ART[k]);
+  w.style.opacity=GH[k].style.opacity=on?"1":"";tr(w,on?x+(k==="n"?Wd:-Wd):null);tr(GH[k],on?x+(k==="n"?Wd:-Wd):null)})}
+// Landen auf Karte n: Ebenen tauschen die Rollen, die sichtbare Karte übernimmt den vorbereiteten Inhalt
+function land(n){const k=n>idx?"n":"p",o=k==="n"?"p":"n",old=ART.c;
+ ART.c=ART[k];ART[k]=ART[o];ART[o]=old;old.removeAttribute("id");ART.c.id="scene";W$(old).classList.remove("cur");W$(ART.c).classList.add("cur");
+ const g=GH[k];GH[k]=GH[o];GH[o]=g;g._sig="";
+ rest();manual(n,1)}
+// Bewegung abspielen: von x nach x1 (px), danach done()
+function run(x,x1,ms,ease,done){const Wd=document.body.clientWidth,els=[[W$(ART.c),0],[PANE,0]];
+ ["p","n"].forEach(k=>{if(GH[k].style.opacity==="1")els.push([W$(ART[k]),k==="n"?Wd:-Wd],[GH[k],k==="n"?Wd:-Wd])});
+ const t=X={a:[],done:done};
+ els.forEach(([e,o])=>{tr(e,x1+o);t.a.push(e.animate([{transform:"translate3d("+(x+o)+"px,0,0)"},{transform:"translate3d("+(x1+o)+"px,0,0)"}],{duration:ms,easing:ease}))});
+ t.a[0].finished.then(()=>{if(X===t){X=null;t.done()}},()=>{})}
+// Laufende Bewegung sofort beenden (neue Eingabe, Karte per GPS)
+function settle(){if(X){const t=X;X=null;t.a.forEach(a=>a.cancel());t.done()}
+ if(G&&G.axis){G=null;rest()}}
+const EASE="cubic-bezier(.22,.61,.36,1)";
+// Knöpfe und Pfeiltasten: wie Wischen, etwas kürzer
+function go(n){if(n<0||n>=CARDS.length)return;settle();
+ if(RM()||Math.abs(n-idx)!==1||document.body.classList.contains("home")){manual(n);return}
+ document.body.classList.add("swp");const fresh=prep(),Wd=document.body.clientWidth,dir=n>idx?-1:1;
+ const startIt=()=>{if(X)return;MV={p:moves("p"),n:moves("n")};place(dir*.001,Wd);run(0,dir*Wd,210,EASE,()=>land(n))};
+ // neu gemaltes Bild: zwei Bilder warten, bis es (unsichtbar) gemalt ist
+ if(fresh){const ph=X={a:[],done:()=>{rest();manual(n)}};requestAnimationFrame(()=>requestAnimationFrame(()=>{if(X===ph){X=null;startIt()}}))}else startIt()}
+// Eine Karte vor oder zurück, gerechnet ab der Karte, auf der eine laufende Bewegung landet
+function step(d){settle();go(idx+d)}
+// GPS: sanft überblenden. Die alte Karte liegt als Kopie obenauf und blendet aus, die neue blendet ein.
+function xfade(t){settle();if(RM()||document.body.classList.contains("home")||t===idx){show(t);return}
+ const g=GH.p,k=t===idx+1?"n":t===idx-1?"p":"",old=ART.c;
+ // Text der alten Karte in die Kopie (samt eingepasster Schriftgrößen), Ebene der alten Karte bleibt obenauf
+ g.innerHTML=PANE.innerHTML.replace(/\sid="[^"]*"/g,"");g._sig="";g.style.top=$("card").style.paddingTop||"";
+ g.style.setProperty("--wash",getComputedStyle(document.body).getPropertyValue("--wash"));
+ const nw=k?ART[k]:ART.n,ot=k==="p"?"n":"p";
+ if(!k)setArt(nw,artFor(t));
+ ART.c=nw;if(k){ART[k]=ART[ot];ART[ot]=old}else ART.n=old;old.removeAttribute("id");nw.id="scene";
+ W$(old).classList.remove("cur");W$(old).classList.add("out");W$(old).style.opacity="1";W$(nw).classList.add("cur");
+ document.body.classList.add("swp");g.style.opacity="1";
+ const h0=PANE.offsetHeight+PANE.offsetTop;
+ show(t);if(Math.abs(PANE.offsetHeight+PANE.offsetTop-h0)>1)document.body.classList.add("slid","now");
+ const ms=420,o=[{opacity:1},{opacity:0}],i=[{opacity:0},{opacity:1}],f={duration:ms,easing:"ease-in-out"};
+ const x=X={a:[g.animate(o,f),W$(old).animate(o,f),PANE.animate(i,f),W$(nw).animate(i,f)],done:()=>{g._sig="";rest();prepSoon()}};
+ g.style.opacity=W$(old).style.opacity="0";
+ x.a[0].finished.then(()=>{if(X===x){X=null;x.done()}},()=>{})}
+
+// Wischen: Pointer Events, senkrecht scrollt der Browser selbst (touch-action: pan-y), waagerecht folgt die Karte dem Finger
+document.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"||!e.isPrimary||document.body.classList.contains("home")||(e.target.closest&&e.target.closest("#legs")))return;
+ settle();G={id:e.pointerId,x0:e.clientX,y0:e.clientY,x:0,axis:0,s:[[e.timeStamp,e.clientX]],raf:0};
+ if(!RM()){document.body.classList.add("swp");prep()}},{passive:true});
+document.addEventListener("pointermove",e=>{if(!G||e.pointerId!==G.id)return;
+ if(!G.axis){const dx=e.clientX-G.x0,dy=e.clientY-G.y0;if(Math.hypot(dx,dy)<8)return;
+  if(Math.abs(dx)<=Math.abs(dy)){G=null;if(!X)rest();return}
+  G.axis=1;G.x0=e.clientX;G.W=document.body.clientWidth;MV={p:moves("p"),n:moves("n")}}
+ G.x=e.clientX-G.x0;G.s.push([e.timeStamp,e.clientX]);if(G.s.length>8)G.s.shift();
+ if(RM()||G.raf)return;
+ G.raf=requestAnimationFrame(()=>{if(!G)return;G.raf=0;place(band(G.x),G.W)})},{passive:true});
+// An der ersten und letzten Karte: Gummiband-Widerstand
+function band(x){if((x<0&&idx<CARDS.length-1)||(x>0&&idx>0)||!G)return x;const d=G.W*.5,a=Math.abs(x);return Math.sign(x)*(1-1/(a*.55/d+1))*d}
+function release(e,cancel){if(!G||e.pointerId!==G.id)return;const g=G;G=null;if(g.raf)cancelAnimationFrame(g.raf);
+ if(!g.axis){if(!X)rest();return}
+ dragEnd=performance.now();
+ // Geschwindigkeit aus den letzten ~100 ms
+ let v=0;const s=g.s,last=s[s.length-1];for(let j=0;j<s.length;j++)if(last[0]-s[j][0]<=100){const dt=last[0]-s[j][0];v=dt>8?(last[1]-s[j][1])/dt:0;break}
+ const x=band(g.x),dir=x<0?1:-1,n=idx+dir,can=!cancel&&n>=0&&n<CARDS.length,Wd=g.W;
+ if(RM()){rest();if(can&&Math.abs(g.x)>45)manual(n);return}
+ const go1=can&&(Math.abs(x)>Wd*.25||(Math.abs(v)>.45&&Math.sign(v)===Math.sign(x)&&Math.abs(x)>16));
+ place(x,Wd);
+ if(go1){const rem=(Wd-Math.abs(x))/Wd;run(x,-dir*Wd,Math.round(Math.abs(v)>1?220:220+40*rem),EASE,()=>land(n))}
+ else run(x,0,220,EASE,()=>{rest();prepSoon()})}
+document.addEventListener("pointerup",e=>release(e,false),{passive:true});
+document.addEventListener("pointercancel",e=>release(e,true),{passive:true});
+// Nach dem Wischen keinen Klick auf einen Knopf unter dem Finger auslösen
+document.addEventListener("click",e=>{if(performance.now()-dragEnd<350){e.preventDefault();e.stopPropagation()}},true);
+document.addEventListener("keydown",e=>{if(document.body.classList.contains("home"))return;if(e.key==="ArrowRight")step(1);if(e.key==="ArrowLeft")step(-1)});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")paint();if(follow&&document.visibilityState==="visible"&&!lock)try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(l=>{lock=l}).catch(()=>{})}catch(e){}});
+
+// Etappenliste
+LEGS.forEach((L,i)=>{const b=document.createElement("button"),dt=L.d.split("-");
+ b.innerHTML=L.a+" → "+L.b+'<br><small>'+(+dt[2])+". "+MON[dt[1]-1]+" · "+L.km+" km</small>";
+ b.onclick=()=>{manual(CARDS.findIndex(c=>c[0]===i));$("jump").open=false;window.scrollTo({top:0,behavior:"smooth"})};$("legs").appendChild(b)});
+
+paint();
+if(saved()===null){document.body.classList.add("home");document.body.dataset.fresh=1;if($("go"))$("go").textContent="Los geht’s"}
+else{show(saved());}
+setInterval(paint,600000);
+function quietPos(){try{navigator.permissions&&navigator.permissions.query({name:"geolocation"}).then(r=>{if(r.state==="granted")navigator.geolocation.getCurrentPosition(p=>{setPos(p.coords.latitude,p.coords.longitude);paint()},()=>{},{maximumAge:6e5,timeout:2e4})}).catch(()=>{})}catch(e){}}
+quietPos();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")quietPos()});
+try{if(location.protocol==="https:"&&"serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
+</script>
+</body></html>

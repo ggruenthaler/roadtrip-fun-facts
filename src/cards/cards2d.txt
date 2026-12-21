@@ -1,0 +1,107 @@
+L17
+3|g|Wurmspuren|Die Kieswälle im Klondike-Tal sind der Abraum der Goldbagger. Aus der Luft sehen sie aus wie die Spuren riesiger Würmer. Die Stadt hat später Wohngebiete darauf gebaut.
+12|b|Die Guggenheims|Nach 1900 kauften Konzerne die kleinen Claims auf. Die New Yorker Familie Guggenheim ließ über 100 Kilometer Kanäle und Rohrleitungen bauen, um Wasser für ihre Bagger heranzuführen.
+17|k|Hunker aus Deutschland|Der Hunker Creek, einer der reichsten Goldbäche, heißt nach Andrew Hunker. Er stammte aus Deutschland und steckte seinen Claim nur Wochen nach dem ersten Fund ab.
+48|o|Patagonien des Nordens|Der Dempster führt durch die Tombstone Mountains, schwarze Granitzacken, die man das „Patagonien des Nordens“ nennt. Im August färbt sich die Tundra davor rot.
+76|n|Autobahn der Zugvögel|Gravel Lake liegt im Tintina-Graben, dem die Zugvögel wie einer Autobahn folgen. Im Mai rasten hier Enten und Schwäne zu Tausenden.
+150|o|Hitze und Kälte|Nordöstlich liegt Mayo. Der kleine Ort hält gleich zwei Rekorde des Yukon: 36 Grad im Sommer und minus 62 Grad im Winter.
+170|b|Die Rutschung|Bei Mayo ging 2024 in der Goldmine Eagle eine Halde ab, auf der Erz mit Zyanidlösung ausgelaugt wurde. Die Betreiberfirma war binnen Wochen am Ende. Die Aufräumarbeiten zahlt nun weitgehend der Staat.
+186|g|Keno|Am Ende des Silver Trail liegt Keno City. Von einst Tausenden Einwohnern sind rund zwanzig geblieben, dazu ein Bergbaumuseum und eine Kneipe.
+215|k|Jack Londons Winter|An der Mündung des Stewart River, westlich von hier, überwinterte Jack London 1897/98 in einer Hütte. Er bekam Skorbut und fand kein Gold. Die Geschichten, die er dort hörte, machten ihn zum bestbezahlten Autor Amerikas.
+246|k|Zu Fuß nach Minnesota|Robert Campbell von der Hudson’s Bay Company lief im Winter 1852/53 auf Schneeschuhen fast 5.000 Kilometer vom Yukon bis nach Minnesota. Er wollte in London persönlich um Erlaubnis bitten, seinen geplünderten Posten Fort Selkirk wieder aufzubauen. Man lehnte ab.
+260|o|Die älteste Farm|Am Pelly River liegt eine Farm, die als älteste des Yukon gilt. Seit 1901 wird dort Vieh gehalten und Gemüse gezogen, anfangs für die Besatzungen der Raddampfer.
+276|b|Kupfer und Schluss|Bei Minto wurde bis 2023 Kupfer abgebaut. Dann stellte der Betreiber über Nacht den Betrieb ein und überließ die Mine der Regierung.
+305|o|Yukon Crossing|Hier überquerte die alte Winterstraße den Yukon auf dem Eis. Im Herbst und Frühjahr, wenn das Eis nicht trug, lag der Postverkehr wochenlang still.
+346|b|Die Stadt der Mine|Östlich von Carmacks liegt Faro. Die Stadt wurde 1969 für die damals größte Blei-Zink-Mine der Welt gebaut. Seit der Schließung 1998 läuft die Sanierung. Sie gehört zu den teuersten Altlasten Kanadas.
+366|g|Kohle am Fluss|Am Tantalus Butte bei Carmacks wurde bis in die 1970er Kohle abgebaut. Die Raddampfer blieben trotzdem beim Holz. Das gab es am Ufer fast umsonst.
+396|o|Puddingstein|Der Conglomerate Mountain besteht aus rund geschliffenen Kieseln, die zu Fels verbacken sind. Geologen nennen so etwas „Puddingstein“.
+466|o|Der Brand von 1998|Am Fox Lake brannte 1998 ein großes Feuer, das Camper ausgelöst hatten. Zwischen den schwarzen Stämmen wächst inzwischen dicht das Weidenröschen.
+505|k|Der See aus dem Gedicht|Am Lake Laberge spielt das berühmteste Gedicht von Robert Service, die Ballade von der Einäscherung des Sam McGee. Generationen kanadischer Schulkinder mussten sie aufsagen.
+511|b|Der Telegrafist|Der See heißt nach Michel Laberge. Er erkundete 1867 für eine Telegrafengesellschaft die Route für ein Kabel nach Sibirien.
+520|o|Gefrorene Frisuren|An den heißen Quellen von Takhini badeten schon die Goldsucher. Im Winter gibt es dort einen Wettbewerb um die schönste gefrorene Frisur.
+527|a|715 Kilometer im Kanu|Jeden Juni startet in Whitehorse das Yukon River Quest, das längste jährliche Kanurennen der Welt: 715 Kilometer bis Dawson, fast ohne Pause. Die Schnellsten brauchen gut 40 Stunden.
+~|b|Die Dampfer|Zwischen Whitehorse und Dawson fuhren bis 1955 Raddampfer. Flussabwärts brauchten sie anderthalb Tage, zurück gegen die Strömung vier bis fünf. Als die Straße fertig war, auf der ihr fahrt, war Schluss.
+~|b|Silber im Sack|Die Dampfer lebten zuletzt vom Silbererz aus Mayo. Es wurde in Säcken an Bord getragen, von Hand, Sack für Sack.
+~|k|Der Heilige von Dawson|Der Jesuit William Judge baute 1897 in Dawson ein Krankenhaus und pflegte Typhuskranke, bis er selbst nicht mehr konnte. Er starb mit 48. Zu seiner Beerdigung schlossen alle Saloons.
+~|k|Der König des Klondike|„Big Alex“ McDonald aus Nova Scotia kaufte Claims, statt selbst zu graben, und besaß bald Dutzende. Er galt als reichster Mann am Klondike, schenkte dem Papst Gold und starb 1909 trotzdem fast mittellos beim Holzhacken.
+~|k|Der ehrliche Vermesser|William Ogilvie vermaß 1896 die wild abgesteckten Claims neu. Er hätte dabei für sich und Freunde Lücken finden können. Er tat es nicht und schlug jedes Geschenk aus. Später machte man ihn zum Regierungschef des Yukon.
+~|g|Paris des Nordens|Dawson hatte 1898 elektrisches Licht, Telefon, fließendes Wasser und Restaurants mit Austern und Champagner. All das gab es in vielen kanadischen Großstädten noch nicht.
+~|g|Der Hund als Wertanlage|Hunde wurden im Goldrausch so wertvoll, dass in Seattle Haushunde von der Straße gestohlen wurden. Genau davon handelt Jack Londons „Ruf der Wildnis“.
+~|g|Das Feuer von 1899|Dawson brannte in zwei Jahren mehrfach ab. Beim großen Feuer im April 1899 war es so kalt, dass das Löschwasser in den Schläuchen gefror. Über hundert Gebäude gingen verloren.
+~|g|Reich und wieder arm|Von den rund 4.000, die am Klondike Gold fanden, wurden nur ein paar hundert reich. Die meisten davon gaben alles wieder aus, oft noch in Dawson.
+~|g|Die Rechnung|Am Klondike wurde in den besten Jahren Gold für über 20 Millionen Dollar gefördert. Die Goldsucher hatten zusammen aber deutlich mehr für Anreise und Ausrüstung ausgegeben.
+~|k|Die verschwundene Patrouille|Im Winter 1910 brach eine Polizeipatrouille von Fort McPherson nach Dawson auf, 800 Kilometer mit Hundeschlitten. Sie verirrte sich, kehrte um und verhungerte kurz vor dem Ausgangspunkt. Seither gehörten einheimische Führer zur Pflicht.
+~|a|Discovery Day|Der dritte Montag im August ist im Yukon gesetzlicher Feiertag. Gefeiert wird der Goldfund von 1896.
+~|n|Der Vielfraß|Der Vielfraß ist kaum größer als ein Dachs, vertreibt aber Wölfe von ihrer Beute. Im Yukon gilt er als das Tier, das man am seltensten zu sehen bekommt.
+~|n|Die Äsche|Der Fisch mit der großen Rückenflosse in den klaren Bächen ist die Arktische Äsche. Sie beißt auf fast alles und rettete manchem Goldsucher das Abendessen.
+~|b|Yukon Jack|Der süße Whiskylikör „Yukon Jack“ stammt gar nicht aus dem Yukon. Er wird von einem Getränkekonzern abgefüllt. Im Sourtoe Cocktail wird er trotzdem am liebsten genommen.
+~|b|Bier aus Whitehorse|Yukon Brewing wurde 1997 von zwei Freunden auf einer Kanutour ausgeheckt. Ihr Werbespruch: Bier, für das sich das Frieren lohnt.
+~|a|Das Dorf ohne Straße|Im Norden des Yukon liegt Old Crow am Polarkreis. Das Dorf hat keine Straße. Was dort gebraucht wird, kommt per Flugzeug.
+~|a|Die längste Wanderung|Die Porcupine-Herde mit rund 200.000 Karibus wandert jedes Jahr zwischen dem Yukon und Alaskas Nordküste hin und her. Es ist eine der längsten Tierwanderungen an Land.
+~|b|Leere Regale|Alles, was der Yukon braucht, kommt per Lastwagen über 2.000 Kilometer aus Edmonton oder Vancouver. Wird der Alaska Highway nach einem Erdrutsch gesperrt, sind in Whitehorse nach wenigen Tagen die Regale leer.
+~|a|Gold auf dem Nummernschild|Das Nummernschild des Yukon zeigt einen Goldwäscher. Das der benachbarten Nordwest-Territorien hat die Form eines Eisbären.
+~|k|Der Dichter und sein Scheck|Robert Service schickte sein erstes Manuskript samt Scheck an einen Verlag, weil er den Druck selbst bezahlen wollte. Die Setzer lasen die Gedichte laut vor, ein Vertreter nahm die Fahnen mit auf Tour, und der Verlag schickte den Scheck zurück.
+~|g|Wer fand das Gold?|George Carmack erzählte später, er habe das erste Gold selbst gefunden. Skookum Jim sagte, er sei es gewesen. Angemeldet wurde der Claim auf Carmack, weil man einem Ureinwohner die Entdeckung kaum zugestanden hätte.
+~|g|Die Tonne Gold|Als der Dampfer „Portland“ im Juli 1897 in Seattle anlegte, warteten 5.000 Menschen am Kai. An Bord waren 68 Goldgräber und über eine Tonne Gold. Binnen Tagen kündigten Straßenbahnfahrer, Polizisten und der Bürgermeister.
+L18
+8|o|Canyon City|Oberhalb der Stromschnellen lag 1898 Canyon City, eine Zeltstadt mit Saloon und Polizeiposten. Hier entschied jeder, ob er sein Boot durch die Schlucht steuert oder für die Pferdebahn zahlt.
+30|k|Robinson|Das verfallene Rasthaus am Gleis heißt Robinson. 1906 sollte hier nach einem Goldfund eine Stadt entstehen. Sie wurde vermessen, aber nie gebaut. Der Postmeister blieb trotzdem und züchtete Vieh.
+66|b|Trails statt Stillstand|Die First Nation von Carcross ließ ab 2006 ihre Jugendlichen am Montana Mountain Mountainbike-Strecken bauen. Heute kommen Biker aus aller Welt, und im Ort sind Cafés und Läden entstanden.
+78|o|Der letzte Nagel|In Carcross wurde am 29. Juli 1900 der letzte Nagel der White-Pass-Bahn eingeschlagen. Die Ehrengäste sollen vorher so gefeiert haben, dass mehrere den Nagel verfehlten.
+88|k|Der Italiener auf der Karte|Bove Island im See heißt nach einem italienischen Marineoffizier. Den Namen vergab 1883 wieder einmal Leutnant Schwatka.
+108|g|Die Mühle am Hang|Am Seeufer steht das Gerippe der Venus-Mühle von 1908. Hier wurde das Silbererz aus dem Berg darüber zerkleinert, bis das Geld ausging.
+135|o|Das gequälte Tal|Die kahle Felslandschaft mit Tümpeln und Krüppelkiefern vor dem Pass heißt „Tormented Valley“. Die Goldsucher fanden, das Land sehe aus, als habe es gelitten.
+150|a|Der Schiedsspruch|Wo genau die Grenze verläuft, entschied 1903 ein Schiedsgericht. Der britische Richter stimmte mit den Amerikanern, und Kanada verlor den Zugang zum Meer. Die Empörung darüber gilt als ein Anfang der kanadischen Eigenständigkeit.
+160|s|Das schwarze Kreuz|Beim Bahnbau 1898 begrub eine Sprengung zwei Arbeiter unter einem Felsblock von hundert Tonnen. Man ließ sie dort und setzte ein schwarzes Kreuz auf den Stein. Es steht noch neben dem Gleis.
+168|b|Verkauft an die Kreuzfahrer|Die Bahn stellte 1982 den Betrieb ein, als die Minen im Yukon schlossen. Seit 1988 fährt sie nur noch Touristen. 2018 übernahm sie eine Gruppe um den Kreuzfahrtkonzern Carnival für 290 Millionen Dollar.
+172|b|Die Träger|Vor dem Goldrausch gehörten die Pässe den Tlingit. Sie trugen Lasten gegen Bezahlung hinüber und setzten die Preise selbst fest, pro Pfund, je nach Wetter. Wer nicht zahlen wollte, trug selbst.
+176|o|Kein Kanal|Der Lynn Canal vor Skagway ist kein Kanal, sondern ein Fjord, mit über 600 Metern einer der tiefsten Nordamerikas.
+176|k|Das letzte Schiff|Im Oktober 1918 lief die „Princess Sophia“ mit rund 350 Menschen bei Skagway auf ein Riff. Es war das letzte Schiff vor dem Winter, voll mit Familien aus dem Yukon. Nach 40 Stunden im Sturm sank sie. Kein Mensch überlebte, nur ein Hund.
+176|o|Die erste Stadt|Skagway wurde 1900 als erste Stadt Alaskas offiziell gegründet. Der Name kommt aus dem Tlingit und beschreibt den rauen Nordwind im Fjord.
+176|b|Hundert Jahre dieselbe Show|In Skagway läuft seit den 1920ern ein Theaterstück über Soapy Smith. Es begann als Spendenabend eines Vereins und ist heute eine der am längsten laufenden Shows Nordamerikas.
+176|g|Der Wanderweg als Museum|Der Chilkoot Trail ist heute ein 53 Kilometer langer Wanderweg. Links und rechts liegen noch Stiefel, Öfen und Konservendosen von 1898. Mitnehmen ist verboten.
+L19
+10|s|Die Steigung|Die Straße steigt von Meereshöhe in gut 20 Kilometern auf 873 Meter. Sie wurde erst 1978 eröffnet. Davor kam man nur mit der Bahn, zu Fuß oder per Schiff nach Skagway.
+32|g|Log Cabin|An der Stelle „Log Cabin“ kontrollierte die Polizei 1898 jeden, der vom White Pass kam. Heute endet hier der Rückweg der Wanderer vom Chilkoot Trail.
+46|o|Der Dampfer Tutshi|Der lange Tutshi Lake war Teil der Dampferroute Richtung Atlin. Der Raddampfer gleichen Namens stand später als Museumsschiff in Carcross und brannte 1990 ab.
+86|k|Der Geist im Hotel|Im Caribou Hotel in Carcross soll Bessie Gideon spuken, die das Haus bis in die 1930er führte. Gäste berichten von Klopfen und einer Frau am Fenster im dritten Stock.
+~|a|Staffellauf durch die Nacht|Jeden September laufen Teams in zehn Etappen von Skagway nach Whitehorse, 175 Kilometer über den Pass und durch die Nacht. Die Strecke ist genau die Straße, auf der ihr fahrt.
+~|g|Die Lawine|Am Palmsonntag 1898 begrub eine Lawine am Chilkoot-Pass über 60 Goldsucher. Die Tlingit-Träger hatten gewarnt und waren an dem Tag im Tal geblieben.
+~|g|Seilbahnen am Pass|Im Frühjahr 1898 liefen am Chilkoot mehrere Seilbahnen. Die längste trug Lasten über 14 Kilometer bis auf den Pass. Wer zahlen konnte, schickte sein Gepäck voraus und ging selbst mit leeren Händen.
+~|b|Roots|Die kanadische Modemarke Roots gründeten 1973 zwei Amerikaner aus Detroit, die sich als Jungen in einem Sommercamp in Ontario in das Land verliebt hatten. Ihr erstes Produkt war ein Schuh mit abgesenktem Absatz.
+~|b|Der Urvogel im Logo|Die Outdoor-Marke Arc’teryx entstand 1989 in einer Werkstatt in Vancouver, in der Kletterer Gurte nähten. Der Name kommt vom Urvogel Archaeopteryx, dessen berühmtestes Fossil in Berlin liegt.
+~|a|Die California Roll|Die Sushi-Rolle mit Avocado und dem Reis außen will ein japanischer Koch in Vancouver erfunden haben, für Gäste, die keinen Seetang sehen wollten. In Los Angeles sieht man das anders.
+~|b|Kanadas Hollywood|Vancouver ist nach Los Angeles und New York einer der größten Film-Standorte Nordamerikas. Die Stadt spielt dabei fast nie sich selbst, sondern Seattle, New York oder fremde Planeten.
+~|n|Der Geisterbär|An der Küste von British Columbia lebt der Kermodebär. Etwa jeder zehnte dieser Schwarzbären ist cremeweiß, ohne Albino zu sein. Die Küstenvölker nennen ihn Geisterbär.
+~|b|Biberschwänze|„BeaverTails“ sind flache, frittierte Teigfladen mit Zimt und Zucker. Ein Paar aus Ontario machte 1978 aus dem Familienrezept eine Kette. Berühmt wurden sie, als Barack Obama bei seinem ersten Besuch in Ottawa eigens dafür anhielt.
+~|a|Ketchup-Chips|Chips mit Ketchup-Geschmack gibt es fast nur in Kanada. Genauso „All Dressed“: eine Sorte, die nach allem gleichzeitig schmeckt.
+~|a|Der Riegel und die Badewanne|Der Nanaimo Bar ist ein dreischichtiger Riegel aus Keksboden, Vanillecreme und Schokolade. Er wird nicht gebacken. Benannt ist er nach einer Stadt auf Vancouver Island, die jedes Jahr auch ein Badewannenrennen übers Meer veranstaltet.
+L20
+43|n|Die Bucht der Schwäne|In der M’Clintock Bay am Marsh Lake taut das Eis zuerst. Im April landen hier Tausende Schwäne auf dem Weg nach Norden. Für Whitehorse ist das der Beginn des Frühlings.
+79|o|Die Sammlung|An der Kreuzung Jake’s Corner hat ein Tankstellenbesitzer über Jahrzehnte alte Maschinen, Lastwagen und Motoren zusammengetragen.
+104|s|Nicht druckreif|Rechts geht es zum Snafu Lake, kurz darauf zum Tarfu Lake. Die Namen stammen von den Soldaten, die 1949 die Straße bauten, und sind beide nicht druckreif.
+126|g|Wem gehört das Gold?|Als 1898 bei Atlin Gold gefunden wurde, wusste niemand sicher, ob der Ort im Yukon oder in British Columbia lag. Viele steckten ihre Claims nach dem falschen Recht ab. Ein Richter brauchte einen ganzen Sommer, um das Durcheinander zu ordnen.
+136|b|Ausländer raus|British Columbia verbot 1899 per Gesetz allen Nicht-Briten, in Atlin Claims abzustecken. Gemeint waren die Amerikaner. Die blieben weg, ihr Geld auch, und nach kurzer Zeit wurde das Gesetz wieder kassiert.
+160|o|Die Quelle des Yukon|Der Atlin Lake gilt als eigentlicher Ursprung des Yukon River. Sein Wasser kommt vom Llewellyn-Gletscher und hat bis zum Beringmeer über 3.000 Kilometer vor sich.
+168|o|Der Berg im See|Auf Teresa Island im See erhebt sich ein Berg über 2.000 Meter hoch. Er gilt als höchster Gipfel auf einer Insel in einem Süßwassersee.
+175|a|Großes Wasser|Atlin kommt von „Áa Tlein“, in der Sprache der Tlingit „großes Wasser“.
+175|o|So nah und doch so fern|Juneau, die Hauptstadt Alaskas, liegt nur gut 150 Kilometer südwestlich. Dazwischen sind Gletscher. Eine Straße gibt es nicht.
+175|g|Discovery|Ein paar Kilometer östlich lag die Goldgräberstadt Discovery, zeitweise größer als Atlin. Geblieben sind Fundamente im Wald. An den Bächen wird bis heute gewaschen.
+175|o|Mineralwasser gratis|Am Ortsrand von Atlin sprudelt eine kalte Mineralquelle unter einem kleinen Pavillon. Jeder darf sich bedienen.
+~|n|Der Ruf des Nordens|Der Eistaucher, der auf der Ein-Dollar-Münze abgebildet ist, ruft abends über die Seen. Der klagende Ton wird in fast jedem Film eingespielt, der in der Wildnis spielt, sogar wenn er in den Tropen spielt.
+~|b|Die Bank auf der Kiste|Die erste Bank in Dawson eröffnete 1898 in einem Zelt. Ihr Tresor war eine Holzkiste, auf der nachts der Kassierer schlief.
+L21
+57|a|Sechzig Grad Nord|Am 60. Breitengrad wechselt ihr zum letzten Mal vom Süden in den Norden Kanadas. Nördlich dieser Linie liegen die drei Territorien, südlich die Provinzen.
+100|s|Die Straße für die Pipeline|Bei Jake’s Corner zweigt die Tagish Road ab. Die Armee baute sie 1942 für die Ölpipeline von Norman Wells, die nach einem Jahr wieder stillgelegt wurde.
+~|a|Die Hauptstadt zog um|1953 zog die Regierung des Yukon von Dawson nach Whitehorse um. Dawson hatte den Fluss, Whitehorse den Highway und den Flughafen. Die Dawsoner haben das bis heute nicht ganz verziehen.
+~|k|McGees Hütte|Die Blockhütte des echten Sam McGee steht heute im MacBride Museum in Whitehorse. McGee selbst starb 1940 in Alberta, eines natürlichen Todes und nicht in einem Ofen.
+~|o|Hochhäuser aus Baumstämmen|In Whitehorse stehen zwei „Wolkenkratzer“ aus Baumstämmen, mehrere Stockwerke hoch. Ein über 70-jähriger Zimmermann baute sie 1947, als Wohnungen knapp waren.
+~|o|Das Schiff an Land|Die SS Klondike am Flussufer in Whitehorse war der größte Raddampfer auf dem Yukon. 1966 zog man sie auf Holzrollen quer durch die Stadt an ihren heutigen Platz, geschmiert mit acht Tonnen Seifenflocken.
+~|a|Die sauberste Luft|Das Guinness-Buch führte Whitehorse 2013 als Stadt mit der saubersten Luft der Welt.
+~|a|Wasser durch die Schlucht|Die First Nation von Whitehorse heißt Kwanlin Dün. Das bedeutet „Wasser, das durch die Schlucht fließt“, und meint den Miles Canyon.
+~|b|Kupfer vor der Haustür|Westlich von Whitehorse zieht sich ein Kupfergürtel hin. Die Minen dort liefen mit Unterbrechungen von 1900 bis 1982 und brachten der Bahn zum Hafen ihre Fracht.
+~|n|Am Ende der Reise|Im August kommen die Königslachse in Whitehorse an. Sie haben dann 3.000 Kilometer ohne Nahrung hinter sich. Durch ein Fenster an der Fischtreppe kann man ihnen zusehen.
+~|a|Fünfmal über die Grenze|Auf dieser Reise habt ihr fünfmal die Grenze zwischen Kanada und den USA überquert und seid dabei dreimal durch denselben Ort gekommen: Whitehorse nicht mitgezählt, war das Tok.
+~|b|Was vom Goldrausch blieb|Der Goldrausch dauerte keine drei Jahre. Geblieben sind zwei Städte, eine Eisenbahn, ein Territorium und eine Kaufhauskette in Seattle.
+~|a|Fast ein Sourdough|Für einen echten „Sourdough“ fehlt euch nur noch ein Winter. Die strenge Fassung verlangt, den Yukon zufrieren und wieder aufbrechen gesehen zu haben.
+~|g|Bis heute unterwegs|Auf dem Yukon lassen sich bis heute Menschen im Kanu von Whitehorse nach Dawson treiben, zwei Wochen lang auf den Spuren von 1898. Auffallend viele davon sprechen Deutsch.
