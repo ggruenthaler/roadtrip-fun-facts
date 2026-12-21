@@ -108,6 +108,22 @@ async def main():
                 await pg.keyboard.press('Escape'); await pg.wait_for_timeout(450)
             await ctx.close()
 
+        # --- Die beiden Links unter der Karte: eine Zeile, nicht überlappend, nicht abgeschnitten, ≥ 44 px hoch, Größe unabhängig von der Textgröße ---
+        ROW = """(()=>{const r=e=>e.getBoundingClientRect(),j=r($('jumpBtn')),o=r($('optsBtn')),d=r(document.querySelector('.lnks>.dot')),w=document.documentElement.clientWidth;
+          return {one:Math.abs(j.top-o.top)<1&&Math.abs(d.top+d.height/2-(j.top+j.height/2))<2,order:j.right<=d.left+.5&&d.right<=o.left+.5,
+            inside:j.left>=0&&o.right<=w&&$('jumpBtn').scrollWidth<=$('jumpBtn').clientWidth+1&&$('optsBtn').scrollWidth<=$('optsBtn').clientWidth+1,
+            tall:j.height>=44&&o.height>=44,fs:getComputedStyle($('jumpBtn')).fontSize+'/'+getComputedStyle($('optsBtn')).fontSize,
+            dot:document.querySelector('.lnks>.dot').getAttribute('aria-hidden'),after:$('jump').compareDocumentPosition(document.querySelector('.lnks'))&2}})()"""
+        for vw, vh in ((412, 915), (360, 640)):
+            for lang in ('en', 'de'):
+                for size in ('normal', 'sehrgross'):
+                    ctx, pg = await page(vw, vh, lang)
+                    await pg.evaluate(f"document.documentElement.setAttribute('data-groesse','{size}');fit()"); await pg.wait_for_timeout(150)
+                    r = await pg.evaluate(ROW)
+                    check(r['one'] and r['order'] and r['inside'] and r['tall'] and r['fs'] == '22px/22px' and r['dot'] == 'true' and r['after'],
+                          f'{vw}x{vh} {lang} text {size}: both links on one row, no overlap or clipping, >= 44px, 22px: {r}')
+                    await ctx.close()
+
         # --- Deutsch: Bildschirmfoto der Etappenliste ---
         ctx, pg = await page(lang='de')
         await pg.tap('#jumpBtn'); await pg.wait_for_timeout(400)
@@ -128,12 +144,15 @@ async def main():
         pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto(PAGE); await pg.wait_for_timeout(700)
         await pg.click('#optsBtn'); await pg.wait_for_timeout(200)
-        fb = await pg.evaluate("[$('opts').open,$('optsBody').getBoundingClientRect().height>200,getComputedStyle($('opts')).position]")
+        fb = await pg.evaluate("[$('opts').open,$('optsBody').getBoundingClientRect().height>200,getComputedStyle($('opts')).position,$('opts').getBoundingClientRect().top>=document.querySelector('.lnks').getBoundingClientRect().bottom]")
         await pg.click('#optsBody button[data-groesse="gross"]'); await pg.wait_for_timeout(200)
         fb.append(await pg.evaluate("document.documentElement.dataset.groesse"))
         await pg.click('#optsBtn'); await pg.wait_for_timeout(200)
         fb.append(await pg.evaluate("$('opts').open"))
-        check(fb == [True, True, 'static', 'gross', False], f'fallback without showModal: settings open inline, usable, close again {fb}')
+        check(fb == [True, True, 'static', True, 'gross', False], f'fallback without showModal: settings open inline below the link row, usable, close again {fb}')
+        await pg.click('#jumpBtn'); await pg.wait_for_timeout(200)
+        fj = await pg.evaluate("[$('jump').open,$('jump').getBoundingClientRect().top>=document.querySelector('.lnks').getBoundingClientRect().bottom,Math.abs($('jumpBtn').getBoundingClientRect().top-$('optsBtn').getBoundingClientRect().top)<1]")
+        check(fj == [True, True, True], f'fallback: leg list opens inline below the row, row stays one line {fj}')
         await ctx.close()
 
         print('errors', errs)
