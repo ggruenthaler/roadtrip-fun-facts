@@ -246,7 +246,9 @@ function dayPhase(){const now=new Date();let d,lat,lon;
  const th=Math.max(2,Math.min(15,s.max*.55));
  if(s.e<th)return s.H<0?[0,cl((s.e+6)/(th+6))]:[2,cl(1-(s.e+6)/(th+6))];
  return [1,cl(.5+s.H/150)]}
-function paint(){const c=CARDS[idx],p=dayPhase(),home=document.body.classList.contains("home");document.body.classList.toggle("night",p[0]===3);$("scene").innerHTML=scene(home?0:c[0]+1,p[0],p[1],home?0:idx%7)}
+function paint(){if(slide){const s=$("scene"),d=slide;slide=0;try{s.animate([{transform:"translateX("+(d*36)+"px)",opacity:.35},{transform:"none",opacity:1}],{duration:260,easing:"ease-out"})}catch(e){}}
+ const c=CARDS[idx],p=dayPhase(),home=document.body.classList.contains("home");document.body.classList.toggle("night",p[0]===3);$("scene").innerHTML=scene(home?0:c[0]+1,p[0],p[1],home?0:idx%7)}
+let slide=0;
 let idx=0, follow=false, watchId=null, here=null, lock=null;
 function save(){try{localStorage.setItem("roadtrip-karte",idx)}catch(e){}}
 function saved(){try{const v=localStorage.getItem("roadtrip-karte");return v===null?null:Math.max(0,Math.min(CARDS.length-1,+v||0))}catch(e){return null}}
@@ -325,6 +327,11 @@ $("gps").onclick=()=>follow?(stop(),$("stat").textContent=""):start();
 $("gpsHome").onclick=start;
 $("go").onclick=()=>{delete document.body.dataset.fresh;show(saved()??0,true)};
 $("homeBtn").onclick=()=>{stop();document.body.dataset.fresh=1;document.body.classList.add("home");paint();window.scrollTo(0,0)};
+// Wischen: nach links zur nächsten Karte, nach rechts zurück (auf dem Motivbild und überall sonst auf der Karte)
+let sw=null;
+document.addEventListener("touchstart",e=>{const p=e.touches[0];sw=e.touches.length===1&&!document.body.classList.contains("home")&&!(e.target.closest&&e.target.closest("#legs"))?[p.clientX,p.clientY]:null},{passive:true});
+document.addEventListener("touchend",e=>{if(!sw)return;const p=e.changedTouches[0],dx=p.clientX-sw[0],dy=p.clientY-sw[1];sw=null;
+ if(Math.abs(dx)>45&&Math.abs(dx)>1.6*Math.abs(dy)){const n=idx+(dx<0?1:-1);if(n>=0&&n<CARDS.length){slide=dx<0?1:-1;manual(n)}}},{passive:true});
 document.addEventListener("keydown",e=>{if(document.body.classList.contains("home"))return;if(e.key==="ArrowRight")manual(idx+1);if(e.key==="ArrowLeft")manual(idx-1)});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")paint();if(follow&&document.visibilityState==="visible"&&!lock)try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(l=>{lock=l}).catch(()=>{})}catch(e){}});
 
