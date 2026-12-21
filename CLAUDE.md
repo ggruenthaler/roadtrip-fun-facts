@@ -4,7 +4,7 @@ You are picking up a finished, loved, working thing. Your job is to keep it that
 
 ## What it is
 
-A gift. One phone web page for an older German couple driving Seattle → British Columbia → Alaska Highway → Alaska → Yukon, 17 May – 20 June 2027, 21 driving legs, ~6,400 km. The passenger reads a short curious fact aloud every 5–10 km. 984 cards. GPS finds the card for where they are. Works without signal. Sibling project in the same style: `ggruenthaler/klassik-hitster`.
+A gift. One phone web page for an older German couple driving Seattle → British Columbia → Alaska Highway → Alaska → Yukon, 17 May – 20 June 2027, 21 driving legs, ~6,400 km. The passenger reads a short curious fact aloud every 5–10 km. 984 cards. GPS finds the card for where they are. Works without signal. English (default) or German, switchable in the settings and on the start screen. Sibling project in the same style: `ggruenthaler/klassik-hitster`.
 
 The owner (their son, German, writes short messages, often several in a row, decides fast) cares about three things: the **facts**, the **art**, and that it is **simple**. He is not a developer by trade but reads code-adjacent explanations happily.
 
@@ -31,6 +31,8 @@ Reader: the father. Widely travelled, ran businesses, has lived a lot. He likes 
 - Legends are marked with „soll" / „angeblich". No politics verdicts, no national clichés, nothing grim.
 - **Accuracy is the open flank.** Cards were written from model knowledge; only a handful were checked against sources. Sub-agents flagged ~80 cards with unverified details. If asked to add cards: verify, or leave out. Never invent a year or a figure.
 
+English versions: same voice, "you" where address is needed, same length limits.
+
 Categories: `b` Geschäft & Geld, `k` Köpfe, `o` Orte, `a` Land & Leute, `g` Goldrausch, `s` Die Straße, `n` Tierwelt, `c` Kaffeepause (Tim Hortons).
 
 ## How it is built
@@ -42,15 +44,20 @@ The repo root is what GitHub Pages serves: `index.html` (everything in one file,
 ```
 src/template.html   CSS + HTML + JS, with placeholders /*CARDS*/ /*LEGS*/ /*FONT*/ /*CAT*/ /*N*/
 src/build.py        merges cards, places unpinned ones, fills the template → ../index.html, ../sw.js
-src/cards/*.txt     one card per line:  km|category|title|text     ("L<n>" opens leg n)
+src/cards/*.txt     one card per line:  km|category|Titel|Text|Title|Text     ("L<n>" opens leg n)
+                    German title/text, then English; without the last two fields English falls back to German
                     km = integer from leg start, or "~" = put me in the biggest gap of this leg
 src/caveat.woff2    embedded font (SIL OFL)
-src/tests/          shot.py (smoke + screenshots), swipetest.py (gestures, fit, frame times)
+src/tests/          shot.py (smoke + screenshots), swipetest.py (gestures, fit, frame times), langtest.py (language toggle), sheettest.py (bottom sheets)
 ```
 
-Build: `python3 src/build.py` (prints card count and, per leg, count / biggest gap / average spacing; also lists duplicate titles). Tests need Playwright with Chromium: `python3 src/tests/shot.py` must print `errors []`; `python3 src/tests/swipetest.py` must print `FAILS []`.
+Build: `python3 src/build.py` (prints card count and, per leg, count / biggest gap / average spacing; lists duplicate titles and longest texts per language, and the number of cards without English). Tests need Playwright with Chromium: `python3 src/tests/shot.py` must print `errors []`; `swipetest.py`, `langtest.py` and `sheettest.py` must print `FAILS []`.
 
-`build.py` also holds: `LEGS` (date, km, waypoints `[name, lat, lon, km]` — hand-placed, so along-route position can be off by a few km), `FIX` / `DROP` / `REPL` (small corrections applied to card files at build time; prefer editing the card file itself from now on).
+`build.py` also holds `LEGS` (date, km, waypoints `[name, lat, lon, km, englishName?]` — hand-placed, so along-route position can be off by a few km; the 5th element only where the English name differs) and `CAT` (category names, `de` and `en`).
+
+**Language:** every visible string lives in `TX` (`de` and `en`) in `src/template.html`; elements with `data-t` get their text from it. A new string needs both. Stored as `roadtrip-sprache`, default `en`. `setLang()` re-renders in place (texts, leg list, current card, notice pill, status line, neighbour panes, voice) and calls `fit()`; it never touches the pictures.
+
+**Sheets:** "Choose a leg" and "Settings" are quiet text links under the card; each opens a `<dialog class="sheet">` with `showModal()` as a bottom sheet (`openSheet` / `closeSheet`; `SH` = the open one). While open: page scroll locked (`html.lock`), swipes and arrow keys ignored, focus inside, returns to the link on close. Without `showModal` the content opens inline under the card as before. Opening/closing must not call `fit()` or repaint pictures — `sheettest.py` checks that.
 
 ## Things that are fragile — read before touching
 

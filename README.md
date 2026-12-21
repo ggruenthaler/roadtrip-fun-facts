@@ -16,9 +16,10 @@ Seattle → Kamloops → Prince George → Fort St. John → Fort Nelson → Mun
 2. Am besten über das Browser-Menü „Zum Home-Bildschirm“ hinzufügen. Dann liegt sie wie eine App auf dem Handy.
 3. Mit **zurück** und **weiter** blättert man in Fahrtrichtung durch die Strecke.
 4. **Wo sind wir?** bestimmt den Standort per GPS, springt zur passenden Karte und fährt dann mit: Sobald die nächste Karte erreicht ist, wechselt die Anzeige von selbst. Wer von Hand blättert, pausiert das Mitfahren.
-5. Über **Etappe wählen** springt man direkt zu einem Reisetag.
+5. Über **Etappe wählen** springt man direkt zu einem Reisetag. Die Liste und die **Einstellungen** öffnen sich als Blatt von unten; schließen mit ×, durch Tippen daneben oder mit Escape.
+6. Die Seite gibt es auf Englisch (voreingestellt) und Deutsch. Umschalten unter **Einstellungen** oder ganz unten auf der Startseite.
 
-Die Seite merkt sich die zuletzt gelesene Karte.
+Die Seite merkt sich die zuletzt gelesene Karte und die Sprache.
 
 ## Die Karten
 
@@ -61,7 +62,7 @@ Jede Etappe hat ein eigenes Aquarell-Motiv, zum Beispiel die Hängebrücke über
 
 - Eine einzelne statische HTML-Seite, gehostet über GitHub Pages. Keine App, kein Konto, keine Werbung.
 - Die Seite lädt nichts von fremden Servern. Die Schrift (Caveat, SIL Open Font License) ist eingebettet.
-- Der Standort wird nur im Browser verarbeitet und nirgendwohin gesendet. Gespeichert werden lokal auf dem Gerät die zuletzt gelesene Karte und der letzte Standort.
+- Der Standort wird nur im Browser verarbeitet und nirgendwohin gesendet. Gespeichert werden lokal auf dem Gerät die zuletzt gelesene Karte, der letzte Standort und die Einstellungen.
 - GPS braucht HTTPS und die Erlaubnis zur Ortung. Es funktioniert auch ohne Mobilfunknetz.
 - Die Route ist aus groben Wegpunkten gebaut. Die Kilometerangabe kann deshalb um einige Kilometer abweichen.
 - Auf Strecken, die mehrfach befahren werden (zum Beispiel Whitehorse–Jake’s Corner), entscheidet während der Reise das Datum, welche Etappe gemeint ist.
@@ -71,10 +72,10 @@ Jede Etappe hat ein eigenes Aquarell-Motiv, zum Beispiel die Hängebrücke über
 Die Karten stehen in `src/cards/*.txt`, eine Karte pro Zeile:
 
 ```
-km|Rubrik|Titel|Text
+km|Rubrik|Titel|Text|Title|Text
 ```
 
-Eine Zeile `L<Nummer>` eröffnet eine Etappe. `km` zählt ab Etappenstart; mit `~` statt einer Zahl legt das Build-Skript die Karte in die größte Lücke der Etappe. Die Rubrik ist ein Buchstabe: `b` Geschäft & Geld, `k` Köpfe, `o` Orte, `a` Land & Leute, `g` Goldrausch, `s` Die Straße, `n` Tierwelt, `c` Kaffeepause.
+Die letzten beiden Felder sind Titel und Text auf Englisch. Fehlen sie, zeigt die englische Seite die deutsche Fassung. Eine Zeile `L<Nummer>` eröffnet eine Etappe. `km` zählt ab Etappenstart; mit `~` statt einer Zahl legt das Build-Skript die Karte in die größte Lücke der Etappe. Die Rubrik ist ein Buchstabe: `b` Geschäft & Geld, `k` Köpfe, `o` Orte, `a` Land & Leute, `g` Goldrausch, `s` Die Straße, `n` Tierwelt, `c` Kaffeepause.
 
 Danach neu bauen:
 
@@ -82,7 +83,7 @@ Danach neu bauen:
 python3 src/build.py
 ```
 
-Das schreibt `index.html` und `sw.js` neu. `index.html` nicht von Hand bearbeiten. Die Etappen mit Datum, Länge und Wegpunkten stehen in `src/build.py` in der Liste `LEGS`.
+Das schreibt `index.html` und `sw.js` neu und meldet unter anderem, wie viele Karten noch keine englische Fassung haben. `index.html` nicht von Hand bearbeiten. Die Etappen mit Datum, Länge und Wegpunkten stehen in `src/build.py` in der Liste `LEGS`.
 
 ---
 

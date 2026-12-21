@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="de"><head><meta charset="utf-8">
+<html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>Roadtrip-Karten</title>
+<title>Roadtrip Cards</title>
 <meta name="claude:search" content="Roadtrip-Karten: ein Stapel kurzer, kurioser Fakten entlang einer Autoreise von Seattle über den Alaska Highway nach Alaska und in den Yukon. Man blättert entlang der Route vor und zurück oder lässt per GPS die Karte zum aktuellen Standort anzeigen. Handgeschriebene Schrift auf Papierton mit Aquarell-Berglandschaften in Gletscherblau, gedacht fürs Handy des Beifahrers.">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Cdefs%3E%3CclipPath id=%22c%22%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%2232%22/%3E%3C/clipPath%3E%3C/defs%3E%3Cg clip-path=%22url%28%23c%29%22%3E%3Crect width=%2264%22 height=%2264%22 fill=%22%23CFE4EA%22/%3E%3Ccircle cx=%2246%22 cy=%2218%22 r=%227%22 fill=%22%23F3DFA6%22/%3E%3Cpath d=%22M4 50L22 20L31 34L40 24L60 50Z%22 fill=%22%236C98AE%22/%3E%3Cpath d=%22M22 20L27 28L23 27L21 31L17.5 27.5Z M40 24L44 29.5L40.5 29L39 32L36 28.5Z%22 fill=%22%23FAF8F2%22/%3E%3Cpath d=%22M0 46L18 34L32 46L46 36L64 47V64H0Z%22 fill=%22%234B7B90%22/%3E%3Cpath d=%22M0 54H64V64H0Z%22 fill=%22%232E5C58%22/%3E%3C/g%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="icon.png">
@@ -29,7 +29,7 @@ h1 button{background:none;border:0;padding:0;font-weight:700}
 .night h1 button{color:var(--paper)}
 </style>
 <div class="art cur"><svg id="scene" data-f="a" viewBox="0 0 390 290" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></div>
-<h1><button id="homeBtn">Roadtrip-Karten</button></h1>
+<h1><button id="homeBtn" data-t="title">Roadtrip Cards</button></h1>
 
 <style>
 #home{display:none;flex-direction:column;align-items:center;padding-top:268px}
@@ -42,13 +42,18 @@ h1 button{background:none;border:0;padding:0;font-weight:700}
 .pin svg{width:.8em;height:.8em;flex:none}
 .pin.on{background:none;color:var(--acc)}
 #home .how{font-size:22px;color:var(--soft);max-width:320px;margin:3vh auto 0;line-height:1.15}
+/* Sprache: eine leise Zeile unter dem Hinweis, die gewählte fett */
+#home .lang{display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--soft);margin:1vh 0 0}
+#home .lang button{background:none;border:0;color:inherit;font-size:22px;min-height:44px;padding:0 12px 3px}
+#home .lang button[aria-pressed="true"]{font-weight:700}
 </style>
 <div id="home">
-  <p class="big">Roadtrip-<br>Karten</p>
-  <p class="sub">/*N*/ Kuriositäten zwischen<br>Seattle, Alaska und dem Yukon</p>
-  <button class="go" id="go">Los geht’s</button>
-  <button class="gps pin" id="gpsHome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C7 15 5 12 5 9a7 7 0 0 1 14 0c0 3-2 6-7 12Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="9" r="2.3" fill="currentColor"/></svg><span>Wo sind wir?</span></button>
-  <p class="how">Blättert entlang der Strecke vor und zurück – oder lasst die Karte zu eurem Standort anzeigen.</p>
+  <p class="big" data-t="big" data-h>Roadtrip<br>Cards</p>
+  <p class="sub" data-t="sub" data-h>/*N*/ curiosities between<br>Seattle, Alaska and the Yukon</p>
+  <button class="go" id="go" data-t="go">Let’s go</button>
+  <button class="gps pin" id="gpsHome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C7 15 5 12 5 9a7 7 0 0 1 14 0c0 3-2 6-7 12Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="9" r="2.3" fill="currentColor"/></svg><span data-t="where">Where are we?</span></button>
+  <p class="how" data-t="how">Flip forward and back along the route – or let it show the card for where you are.</p>
+  <p class="lang"><button data-sprache="en" lang="en">English</button><span aria-hidden="true">·</span><button data-sprache="de" lang="de">Deutsch</button></p>
 </div>
 
 <style>
@@ -57,9 +62,9 @@ h1 button{background:none;border:0;padding:0;font-weight:700}
 .pane.ghost{position:absolute;left:0;right:0;top:246px;opacity:0;pointer-events:none}
 .swp .pane{will-change:transform,opacity}
 /* Knopf und Liste unter der Karte: blenden kurz aus, wenn sie nach dem Blättern woanders stehen werden */
-#card>#gps,#card>#stat,#card>details{transition:opacity .2s}
-.slid #card>#gps,.slid #card>#stat,.slid #card>details{opacity:0;transition-duration:.12s}
-.now #card>#gps,.now #card>#stat,.now #card>details{transition:none}
+#card>#gps,#card>#stat,#card>.lnk{transition:opacity .2s}
+.slid #card>#gps,.slid #card>#stat,.slid #card>.lnk{opacity:0;transition-duration:.12s}
+.now #card>#gps,.now #card>#stat,.now #card>.lnk{transition:none}
 body:not(.home){touch-action:pan-y pinch-zoom}
 .day{font-size:22px;color:var(--soft);line-height:1.1}
 .leg{font-size:27px;font-weight:700;line-height:1.05;margin-bottom:2px}
@@ -87,8 +92,32 @@ body:not(.home){padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 #barMid>*{min-width:48px;min-height:48px}
 #gps{font-size:28px;margin-top:22px}
 #stat{font-size:22px;color:var(--soft);min-height:26px;margin:8px auto 0;max-width:340px;line-height:1.12}
-details{margin-top:20px;font-size:22px}
-details summary{cursor:pointer;list-style:none;color:var(--soft);-webkit-tap-highlight-color:transparent;padding:9px 0;min-height:44px}
+/* Etappenliste und Einstellungen: leise Textlinks unter der Karte, sie öffnen ein Blatt von unten über der abgedunkelten Seite */
+#card>.lnk{display:block;margin:20px auto 0;padding:9px 14px;min-height:44px;font-size:22px;color:var(--soft);background:none;border:0;-webkit-tap-highlight-color:transparent}
+.sheet:not([open]){display:none}
+.sheet{position:static;padding:0;margin:20px 0 0;width:100%;max-width:none;border:0;background:none;color:var(--ink);font-size:22px}
+.sheet.modal{position:fixed;inset:auto 0 0 0;margin:0 auto;width:100%;max-width:440px;max-height:85vh;max-height:85dvh;display:flex;flex-direction:column;overflow:hidden;
+ background:var(--paper);border:2.5px solid var(--ink);border-bottom:0;border-radius:30px 36px 0 0/28px 34px 0 0;box-shadow:0 -8px 28px #22313a2e}
+.sheet.modal:not([open]){display:none}
+.sheet::backdrop{background:#22313a73}
+.sheetTop{display:flex;align-items:center;gap:8px;padding:10px 10px 2px}
+.sheetTop::before{content:"";width:48px;flex:none}
+.sheetTop h3{flex:1;margin:0;font-size:27px;font-weight:700;line-height:1.05}
+.sheetX{display:flex;align-items:center;justify-content:center;flex:none;width:48px;height:48px;padding:0;border:2.5px solid var(--ink);border-radius:50%;background:#fffffff0}
+.sheetX svg{width:24px;height:24px}
+.sheet:not(.modal) .sheetTop{display:none}
+.sheetBody{position:relative}
+.sheet.modal .sheetBody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 22px calc(22px + env(safe-area-inset-bottom))}
+.sheet.modal #optsBody{width:auto;max-width:360px}
+html.lock{overflow:hidden}html.gutter{scrollbar-gutter:stable}
+@media (prefers-reduced-motion:no-preference){
+ .sheet.modal[open]{animation:shUp .22s cubic-bezier(.22,.61,.36,1)}
+ .sheet.modal[open]::backdrop{animation:shFade .22s ease-out}
+ .sheet.modal.closing{animation:shDown .18s ease-in forwards}
+ .sheet.modal.closing::backdrop{animation:shFade .18s ease-in reverse forwards}}
+@keyframes shUp{from{transform:translateY(100%)}}
+@keyframes shDown{to{transform:translateY(100%)}}
+@keyframes shFade{from{opacity:0}}
 /* Einstellungen: Zeilen mit Knopfgruppen */
 #optsBody{display:flex;flex-direction:column;gap:14px;margin:8px auto 0;width:min(100vw - 44px,360px)}
 .opt{display:flex;flex-direction:column;align-items:stretch;gap:6px}
@@ -96,8 +125,7 @@ details summary{cursor:pointer;list-style:none;color:var(--soft);-webkit-tap-hig
 .opt .seg{display:flex;gap:6px}
 .opt .seg button{flex:1 1 0;min-height:48px;font-size:22px;font-weight:700;line-height:1.05;background:#ffffffb3;border:2px solid var(--ink);border-radius:24px;padding:2px 6px 5px}
 .opt .seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
-.opt .serif{font-family:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;font-size:17px;font-weight:400}details summary::-webkit-details-marker{display:none}
-details summary::before{content:"\25B8  "}details[open] summary::before{content:"\25BE  "}
+.opt .serif{font-family:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;font-size:17px;font-weight:400}
 #legs{display:flex;flex-direction:column;gap:6px;margin-top:10px}
 #legs button{background:none;border:0;border-bottom:2px solid #22313a22;font-size:23px;padding:3px 0 5px;line-height:1.05}
 #legs button.cur{font-weight:700;border-bottom-color:var(--ink)}
@@ -137,14 +165,17 @@ details summary::before{content:"\25B8  "}details[open] summary::before{content:
     <div class="text" id="text"></div>
   </div>
   </div>
-  <div class="nav" id="bar"><button id="prev">‹ zurück</button><span id="barMid"></span><button id="next">weiter ›</button></div>
-  <button id="gps" class="pin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C7 15 5 12 5 9a7 7 0 0 1 14 0c0 3-2 6-7 12Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="9" r="2.3" fill="currentColor"/></svg><span id="gpsT">Wo sind wir?</span></button>
+  <div class="nav" id="bar"><button id="prev" data-t="prev">‹ back</button><span id="barMid"></span><button id="next" data-t="next">next ›</button></div>
+  <button id="gps" class="pin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C7 15 5 12 5 9a7 7 0 0 1 14 0c0 3-2 6-7 12Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="9" r="2.3" fill="currentColor"/></svg><span id="gpsT">Where are we?</span></button>
   <div id="stat" role="status"></div>
-  <details id="jump"><summary>Etappe wählen</summary><div id="legs"></div></details>
-  <details id="opts"><summary>Einstellungen</summary><div id="optsBody">
-    <div class="opt" id="optTextSize"><span id="optTextSizeL">Schriftgröße</span><div class="seg" role="group" aria-labelledby="optTextSizeL"><button data-groesse="normal">normal</button><button data-groesse="gross">groß</button><button data-groesse="sehrgross">sehr groß</button></div></div>
-    <div class="opt" id="optTextFont"><span id="optTextFontL">Schrift</span><div class="seg" role="group" aria-labelledby="optTextFontL"><button data-schrift="hand">Handschrift</button><button data-schrift="druck" class="serif">Druckschrift</button></div></div>
-  </div></details>
+  <button type="button" class="lnk" id="jumpBtn" aria-haspopup="dialog" data-t="jump">Choose a leg</button>
+  <dialog class="sheet" id="jump" aria-labelledby="jumpH"><div class="sheetTop"><h3 id="jumpH" data-t="jump">Choose a leg</h3><button type="button" class="sheetX" data-ta="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div><div class="sheetBody"><div id="legs"></div></div></dialog>
+  <button type="button" class="lnk" id="optsBtn" aria-haspopup="dialog" data-t="opts">Settings</button>
+  <dialog class="sheet" id="opts" aria-labelledby="optsH"><div class="sheetTop"><h3 id="optsH" data-t="opts">Settings</h3><button type="button" class="sheetX" data-ta="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div><div class="sheetBody"><div id="optsBody">
+    <div class="opt" id="optLang"><span id="optLangL">Sprache · Language</span><div class="seg" role="group" aria-labelledby="optLangL"><button data-sprache="en" lang="en">English</button><button data-sprache="de" lang="de">Deutsch</button></div></div>
+    <div class="opt" id="optTextSize"><span id="optTextSizeL" data-t="size">Text size</span><div class="seg" role="group" aria-labelledby="optTextSizeL"><button data-groesse="normal" data-t="sNormal">normal</button><button data-groesse="gross" data-t="sGross">large</button><button data-groesse="sehrgross" data-t="sSehr">very large</button></div></div>
+    <div class="opt" id="optTextFont"><span id="optTextFontL" data-t="font">Font</span><div class="seg" role="group" aria-labelledby="optTextFontL"><button data-schrift="hand" data-t="hand">Handwriting</button><button data-schrift="druck" class="serif" data-t="druck">Print</button></div></div>
+  </div></div></dialog>
 </div>
 <script>
 // Einstellungen für den Kartentext: Schriftgröße und Schriftart, gemerkt im Gerät
@@ -196,11 +227,42 @@ try{document.fonts&&document.fonts.ready.then(()=>fit())}catch(e){}
 
 <script>
 const LEGS=/*LEGS*/;
-// Karte: [Etappe, km ab Etappenstart, Rubrik, Titel, Text]
+// Karte: [Etappe, km ab Etappenstart, Rubrik, Titel, Text, Title, Text (englisch)]
 const CARDS=/*CARDS*/;
+// Rubriken: CAT.de / CAT.en
 const CAT=/*CAT*/;
 const WASH=["#CFE4EA","#D7E6DD","#DCE3EE","#EFE6CC","#CFE0E6","#D9E8E4"];
-const MON=["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+// ---- Sprache: alles Sichtbare kommt aus TX, gemerkt im Gerät, Englisch als Vorgabe ----
+const TX={
+ de:{title:"Roadtrip-Karten",big:"Roadtrip-<br>Karten",sub:CARDS.length+" Kuriositäten zwischen<br>Seattle, Alaska und dem Yukon",go:"Los geht’s",where:"Wo sind wir?",
+  how:"Blättert entlang der Strecke vor und zurück – oder lasst die Karte zu eurem Standort anzeigen.",prev:"‹ zurück",next:"weiter ›",riding:"fährt mit …",
+  seek:"Suche Standort …",paused:"Mitfahren pausiert. Tippt auf „Wo sind wir?“, um zum Standort zurückzuspringen.",
+  denied:"Der Standort ist nicht freigegeben. Erlaubt die Ortung für diese Seite oder blättert einfach selbst.",
+  noPos:"Der Standort lässt sich gerade nicht bestimmen. Blättert einfach selbst oder wählt die Etappe.",
+  off:(d,L)=>"Ihr seid gerade etwa "+d+" km von der Route entfernt. Die nächstgelegene Stelle liegt auf der Etappe "+L.a+" → "+L.b+".",
+  at:(km,w)=>"Ihr seid bei km "+km+" ("+w+").",last:" Das war die letzte Karte dieser Etappe.",nextIn:n=>" Nächste Karte in "+n+" km.",
+  jump:"Etappe wählen",opts:"Einstellungen",size:"Schriftgröße",sNormal:"normal",sGross:"groß",sSehr:"sehr groß",font:"Schrift",hand:"Handschrift",druck:"Druckschrift",
+  sound:"Ton bei neuer Karte",auto:"Neue Karten automatisch vorlesen",hint:"Tippt dafür einmal auf den Lautsprecher.",speak:"Vorlesen",speakStop:"Vorlesen beenden",
+  back:"Zurück zum Standort",missed:m=>m+(m===1?" Karte":" Karten")+" verpasst · ansehen",missX:"Hinweis auf verpasste Karten ausblenden",close:"Schließen",
+  mon:["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"],date:(d,m)=>d+". "+TX.de.mon[m],
+  day:(n,N,dt)=>"Etappe "+n+" von "+N+" · "+dt,km:(k,L,w)=>"km "+k+" von "+L+" · "+w,nIn:"in ",nAt:"bei ",nPast:"hinter ",nBefore:"vor ",voice:"de-DE"},
+ en:{title:"Roadtrip Cards",big:"Roadtrip<br>Cards",sub:CARDS.length+" curiosities between<br>Seattle, Alaska and the Yukon",go:"Let’s go",where:"Where are we?",
+  how:"Flip forward and back along the route – or let it show the card for where you are.",prev:"‹ back",next:"next ›",riding:"riding along …",
+  seek:"Finding your location …",paused:"Riding along is paused. Tap “Where are we?” to jump back to where you are.",
+  denied:"Location access is not allowed. Allow it for this page, or just flip through by hand.",
+  noPos:"Your location can’t be found right now. Just flip through by hand or choose the leg.",
+  off:(d,L)=>"You are about "+d+" km from the route right now. The nearest point is on the leg "+L.a+" → "+L.b+".",
+  at:(km,w)=>"You are at km "+km+" ("+w+").",last:" That was the last card of this leg.",nextIn:n=>" Next card in "+n+" km.",
+  jump:"Choose a leg",opts:"Settings",size:"Text size",sNormal:"normal",sGross:"large",sSehr:"very large",font:"Font",hand:"Handwriting",druck:"Print",
+  sound:"Chime for each new card",auto:"Read new cards aloud automatically",hint:"To allow this, tap the speaker once.",speak:"Read aloud",speakStop:"Stop reading",
+  back:"Back to where you are",missed:m=>m+(m===1?" card":" cards")+" missed · view",missX:"Hide the missed-cards notice",close:"Close",
+  mon:["January","February","March","April","May","June","July","August","September","October","November","December"],date:(d,m)=>d+" "+TX.en.mon[m],
+  day:(n,N,dt)=>"Leg "+n+" of "+N+" · "+dt,km:(k,L,w)=>"km "+k+" of "+L+" · "+w,nIn:"in ",nAt:"near ",nPast:"past ",nBefore:"before ",voice:"en-US"}};
+let LANG="en";try{const v=localStorage.getItem("roadtrip-sprache");if(v==="de"||v==="en")LANG=v}catch(e){}
+const T=k=>TX[LANG][k];
+// Titel und Text einer Karte in der gewählten Sprache; Name eines Wegpunkts (Index 4 = englischer Name, nur wo anders)
+const ct=c=>LANG==="en"?[c[5]||c[3],c[6]||c[4]]:[c[3],c[4]],pname=q=>LANG==="en"&&q[4]||q[0];
+const legDate=L=>{const dt=L.d.split("-");return T("date")(+dt[2],dt[1]-1)};
 const $=id=>document.getElementById(id);
 // Aquarell-Kopfbilder: ein eigenes Motiv je Etappe, alle aus denselben Bausteinen
 const C={sky:"#BCD8E4",far:"#8DB2C6",mid:"#6C98AE",near:"#4B7B90",wood:"#2E5C58",water:"#9AC6D2",snow:"#FAF8F2",sun:"#F3DFA6",sand:"#E3D2A6",ink:"#22313A",teal:"#7CC7BF",rose:"#D9A9B6",leaf:"#8FB58C",gold:"#E8D58C"};
@@ -368,8 +430,8 @@ function saved(){try{const v=localStorage.getItem("roadtrip-karte");return v===n
 
 // Nächster benannter Punkt zur Kilometerangabe
 function near(leg,km){const p=LEGS[leg].p;let b=p[0];for(const q of p)if(Math.abs(q[3]-km)<Math.abs(b[3]-km))b=q;
- const d=Math.round(km-b[3]);if(Math.abs(d)<=6)return (b[3]===0||b[3]===LEGS[leg].km?"in ":"bei ")+b[0];
- return Math.abs(d)+" km "+(d>0?"hinter ":"vor ")+b[0]}
+ const d=Math.round(km-b[3]);if(Math.abs(d)<=6)return T(b[3]===0||b[3]===LEGS[leg].km?"nIn":"nAt")+pname(b);
+ return Math.abs(d)+" km "+T(d>0?"nPast":"nBefore")+pname(b)}
 
 function strip(leg,km){const L=LEGS[leg],x=k=>14+312*k/L.km,y=k=>19+3*Math.sin(k/L.km*9);
  let d="M14 "+y(0).toFixed(1);for(let k=1;k<=40;k++){const kk=L.km*k/40;d+="L"+x(kk).toFixed(1)+" "+y(kk).toFixed(1)}
@@ -380,12 +442,12 @@ function strip(leg,km){const L=LEGS[leg],x=k=>14+312*k/L.km,y=k=>19+3*Math.sin(k
  return s}
 
 // Kartentext in einen Kartenbereich schreiben (sichtbare Karte oder vorbereiteter Nachbar)
-function fill(P,i){const c=CARDS[i],L=LEGS[c[0]],q=s=>P.querySelector(s),dt=L.d.split("-");
- q(".day").textContent="Etappe "+(c[0]+1)+" von "+LEGS.length+" · "+(+dt[2])+". "+MON[dt[1]-1];
+function fill(P,i){const c=CARDS[i],L=LEGS[c[0]],q=s=>P.querySelector(s),tx=ct(c);
+ q(".day").textContent=T("day")(c[0]+1,LEGS.length,legDate(L));
  q(".leg").textContent=L.a+" → "+L.b;
  const st=strip(c[0],c[1]),sv=q(".strip");if(sv._h!==st){sv._h=st;sv.innerHTML=st}
- q(".where").textContent="km "+c[1]+" von "+L.km+" · "+near(c[0],c[1]);
- q(".cat").textContent=CAT[c[2]];q("h2").textContent=c[3];q(".text").textContent=c[4]}
+ q(".where").textContent=T("km")(c[1],L.km,near(c[0],c[1]));
+ q(".cat").textContent=CAT[LANG][c[2]];q("h2").textContent=tx[0];q(".text").textContent=tx[1]}
 function show(i,pop){idx=Math.max(0,Math.min(CARDS.length-1,i));
  document.body.classList.remove("home");
  document.body.style.setProperty("--wash",WASH[(idx*3+2)%WASH.length]);
@@ -415,30 +477,32 @@ function locate(lat,lon,now){const all=project(lat,lon),min=Math.min(...all.map(
 function cardAt(leg,km){let r=-1,first=-1;CARDS.forEach((c,i)=>{if(c[0]===leg){if(first<0)first=i;if(c[1]<=km+1.5)r=i}});return r<0?first:r}
 function nextAfter(leg,km){for(const c of CARDS)if(c[0]===leg&&c[1]>km+1.5)return c[1]-km;return null}
 
+// Statuszeile: als Funktion gemerkt, damit sie beim Sprachwechsel neu geschrieben werden kann
+let statF=null;function stat(f){statF=f||null;$("stat").textContent=f?f():""}
 function stripNow(){const st=strip(CARDS[idx][0],CARDS[idx][1]),sv=$("strip");if(sv._h!==st){sv._h=st;sv.innerHTML=st}}
 function onPos(p){const o=locate(p.coords.latitude,p.coords.longitude,new Date());here=o;setPos(p.coords.latitude,p.coords.longitude);paint();
  const L=LEGS[o.leg];
- if(o.d>80){$("stat").textContent="Ihr seid gerade etwa "+Math.round(o.d/10)*10+" km von der Route entfernt. Die nächstgelegene Stelle liegt auf der Etappe "+L.a+" → "+L.b+".";
+ if(o.d>80){stat(()=>T("off")(Math.round(o.d/10)*10,L));
   if(follow){follow=false;show(cardAt(o.leg,o.km),true);stop()}return}
  const n=nextAfter(o.leg,o.km);
- $("stat").textContent="Ihr seid bei km "+Math.round(o.km)+" ("+near(o.leg,Math.round(o.km))+")."+(n===null?" Das war die letzte Karte dieser Etappe.":" Nächste Karte in "+Math.max(1,Math.round(n))+" km.");
+ stat(()=>T("at")(Math.round(o.km),near(o.leg,Math.round(o.km)))+(n===null?T("last"):T("nextIn")(Math.max(1,Math.round(n)))));
  if(follow){const t=cardAt(o.leg,o.km);if(t!==idx)arrive(t);else{cuePos=true;stripNow()}}
  else stripNow();
  notice()}
-function onErr(e){stop();$("stat").textContent=e&&e.code===1?"Der Standort ist nicht freigegeben. Erlaubt die Ortung für diese Seite oder blättert einfach selbst.":"Der Standort lässt sich gerade nicht bestimmen. Blättert einfach selbst oder wählt die Etappe."}
+function onErr(e){stop();const k=e&&e.code===1?"denied":"noPos";stat(()=>T(k))}
 function stop(){follow=false;if(watchId!==null){try{navigator.geolocation.clearWatch(watchId)}catch(e){}watchId=null}
  if(lock){try{lock.release()}catch(e){}lock=null}
- $("gps").classList.remove("on");$("gpsT").textContent="Wo sind wir?";notice()}
+ $("gps").classList.remove("on");$("gpsT").textContent=T("where");notice()}
 function start(){document.body.classList.remove("home");if(document.body.dataset.fresh){show(saved()??0);delete document.body.dataset.fresh}
  if(!("geolocation" in navigator)){onErr();return}
- follow=true;$("gps").classList.add("on");$("gpsT").textContent="fährt mit …";$("stat").textContent="Suche Standort …";
+ follow=true;$("gps").classList.add("on");$("gpsT").textContent=T("riding");stat(()=>T("seek"));
  try{if(watchId!==null)navigator.geolocation.clearWatch(watchId);
   watchId=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:20000,timeout:60000})}catch(e){onErr()}
  // Bildschirm anlassen, solange die Karte mitfährt
  try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(l=>{lock=l}).catch(()=>{})}catch(e){}
  cuePos=false;notice()}
 // Blättern durch die Nutzer: Mitfahren pausiert. how=1: ohne kleine Einblend-Animation (Wischen/Überblenden zeigt den Wechsel schon)
-function manual(i,how){quiet++;if(follow){stop();$("stat").textContent="Mitfahren pausiert. Tippt auf „Wo sind wir?“, um zum Standort zurückzuspringen."}quiet--;show(i,!how)}
+function manual(i,how){quiet++;if(follow){stop();stat(()=>T("paused"))}quiet--;show(i,!how)}
 
 // ---- Hinweise bei neuen Karten (Ton, Vibration), verpasste Karten, Vorlesen ----
 // Alles in try/catch: Audio, Sprache, Vibration und localStorage dürfen in jeder Umgebung fehlen.
@@ -483,9 +547,9 @@ function noticeKey(i,fl,ms){const pc=here&&here.d<=80?cardAt(here.leg,here.km):-
 // Verpasste Karten, wie sie nach dem Ansehen von Karte i aussähen (gleiche Regel wie cueShown)
 function missedAfter(i){let m=missed.slice();if(m.length){if(i===m[m.length-1])m=[];else{const k=m.indexOf(i);if(k>=0)m.splice(k,1)}}return m}
 function noticeHTML(k,m,ids){const I=x=>ids?' id="'+x+'"':"";if(!k)return "";
- if(k==="b")return '<button type="button" class="pill back"'+I("pillBack")+'>'+SVG(IC_PIN)+'<span>Zurück zum Standort</span></button>';
- return '<span class="pillRow"><button type="button" class="pill"'+I("pillMiss")+'>'+SVG(IC_CARDS)+'<span>'+m+(m===1?" Karte":" Karten")+' verpasst · ansehen</span></button>'+
-  '<button type="button" class="pill pillX"'+I("pillMissX")+' aria-label="Hinweis auf verpasste Karten ausblenden">'+SVG(IC_X,2.4)+'</button></span>'}
+ if(k==="b")return '<button type="button" class="pill back"'+I("pillBack")+'>'+SVG(IC_PIN)+'<span>'+T("back")+'</span></button>';
+ return '<span class="pillRow"><button type="button" class="pill"'+I("pillMiss")+'>'+SVG(IC_CARDS)+'<span>'+T("missed")(m)+'</span></button>'+
+  '<button type="button" class="pill pillX"'+I("pillMissX")+' aria-label="'+T("missX")+'">'+SVG(IC_X,2.4)+'</button></span>'}
 function notice(){const n=$("notice");if(!n||!missed)return;
  const k=noticeKey(idx,follow,missed);
  if(n.dataset.k===k)return;n.dataset.k=k;n.innerHTML=noticeHTML(k,missed.length,true);
@@ -496,30 +560,31 @@ function notice(){const n=$("notice");if(!n||!missed)return;
  if(!quiet)fit()}
 
 // Vorlesen
-function pickVoice(){try{const v=SS.getVoices()||[],de=v.filter(x=>/^de([-_]|$)/i.test(x.lang||""));
- voice=de.find(x=>/^de[-_]DE/i.test(x.lang)&&x.localService)||de.find(x=>/^de[-_]DE/i.test(x.lang))||de[0]||null}catch(e){voice=null}}
-function spPressed(on){const b=$("speak");if(b){b.setAttribute("aria-pressed",on?"true":"false");b.setAttribute("aria-label",on?"Vorlesen beenden":"Vorlesen")}}
+function pickVoice(){try{const v=SS.getVoices()||[];
+ if(LANG==="de"){const de=v.filter(x=>/^de([-_]|$)/i.test(x.lang||""));voice=de.find(x=>/^de[-_]DE/i.test(x.lang)&&x.localService)||de.find(x=>/^de[-_]DE/i.test(x.lang))||de[0]||null}
+ else{const en=v.filter(x=>/^en([-_]|$)/i.test(x.lang||""));voice=en.find(x=>/^en[-_]US/i.test(x.lang)&&x.localService)||en.find(x=>x.localService)||en.find(x=>/^en[-_]US/i.test(x.lang))||en[0]||null}}catch(e){voice=null}}
+function spPressed(on){const b=$("speak");if(b){b.setAttribute("aria-pressed",on?"true":"false");b.setAttribute("aria-label",T(on?"speakStop":"speak"))}}
 function stopSpeak(){spTok++;spIdx=-1;clearTimeout(autoT);try{SS&&SS.cancel()}catch(e){}spPressed(false)}
 function say(i){if(!SS||!CARDS[i])return;stopSpeak();if(!voice)pickVoice();
  const tok=++spTok,c=CARDS[i];spIdx=i;spAt=Date.now();
- const mk=s=>{const u=new SpeechSynthesisUtterance(s);u.lang="de-DE";if(voice)u.voice=voice;u.rate=.95;return u};
- let ti=String(c[3]).trim();if(!/[.!?…:]$/.test(ti))ti+=".";
+ const mk=s=>{const u=new SpeechSynthesisUtterance(s);u.lang=T("voice");if(voice)u.voice=voice;u.rate=.95;return u};
+ const tx=ct(c);let ti=String(tx[0]).trim();if(!/[.!?…:]$/.test(ti))ti+=".";
  const end=()=>{if(tok===spTok){spIdx=-1;spPressed(false)}};
- try{const a=mk(ti),b=mk(c[4]);a.onerror=e=>{if(!e||(e.error!=="interrupted"&&e.error!=="canceled"))end()};b.onend=end;b.onerror=end;
+ try{const a=mk(ti),b=mk(tx[1]);a.onerror=e=>{if(!e||(e.error!=="interrupted"&&e.error!=="canceled"))end()};b.onend=end;b.onerror=end;
   spPressed(true);SS.speak(a);SS.speak(b)}catch(e){end()}}
 function updHint(){const h=$("optVoiceHint");if(h)h.hidden=!(autoRead&&!spUnlocked)}
 function setupCues(){
  try{["gps","gpsHome"].forEach(id=>{const b=$(id);b&&b.addEventListener("click",unlockAudio)})}catch(e){}
- const body=$("optsBody"),row=(id,txt,on)=>{const l=document.createElement("label");l.className="opt tog";l.id=id;
-  l.innerHTML='<input type="checkbox" id="'+id+'In"'+(on?" checked":"")+'><span class="tg" aria-hidden="true"></span><span class="tl">'+txt+'</span>';body&&body.appendChild(l);return l.querySelector("input")};
- const s=row("optSound","Ton bei neuer Karte",soundOn);
+ const body=$("optsBody"),row=(id,k,on)=>{const l=document.createElement("label");l.className="opt tog";l.id=id;
+  l.innerHTML='<input type="checkbox" id="'+id+'In"'+(on?" checked":"")+'><span class="tg" aria-hidden="true"></span><span class="tl" data-t="'+k+'">'+T(k)+'</span>';body&&body.appendChild(l);return l.querySelector("input")};
+ const s=row("optSound","sound",soundOn);
  s.onchange=()=>{soundOn=s.checked;optSet("roadtrip-ton",soundOn?"1":"0");if(soundOn){unlockAudio();chime()}};
  if(!SS)return;
- const sp=document.createElement("button");sp.type="button";sp.id="speak";sp.setAttribute("aria-pressed","false");sp.setAttribute("aria-label","Vorlesen");sp.innerHTML=SVG(IC_SPK,2);
+ const sp=document.createElement("button");sp.type="button";sp.id="speak";sp.setAttribute("aria-pressed","false");sp.setAttribute("aria-label",T("speak"));sp.innerHTML=SVG(IC_SPK,2);
  sp.onclick=()=>{if(spIdx>=0){stopSpeak();return}spUnlocked=true;updHint();say(idx)};
  const mid=$("barMid");mid&&mid.appendChild(sp);
- const v=row("optVoice","Neue Karten automatisch vorlesen",autoRead);
- const h=document.createElement("p");h.className="optHint";h.id="optVoiceHint";h.textContent="Tippt dafür einmal auf den Lautsprecher.";body&&body.appendChild(h);
+ const v=row("optVoice","auto",autoRead);
+ const h=document.createElement("p");h.className="optHint";h.id="optVoiceHint";h.dataset.t="hint";h.textContent=T("hint");body&&body.appendChild(h);
  v.onchange=()=>{autoRead=v.checked;optSet("roadtrip-vorlesen",autoRead?"1":"0");updHint()};updHint();
  pickVoice();try{SS.addEventListener("voiceschanged",pickVoice)}catch(e){try{SS.onvoiceschanged=pickVoice}catch(e2){}}
  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&spIdx>=0)stopSpeak()});
@@ -528,7 +593,7 @@ function setupCues(){
 try{setupCues()}catch(e){}
 
 $("prev").onclick=()=>step(-1);$("next").onclick=()=>step(1);
-$("gps").onclick=()=>follow?(stop(),$("stat").textContent=""):start();
+$("gps").onclick=()=>follow?(stop(),stat(null)):start();
 $("gpsHome").onclick=start;
 $("go").onclick=()=>{delete document.body.dataset.fresh;show(saved()??0,true)};
 $("homeBtn").onclick=()=>{stop();document.body.dataset.fresh=1;document.body.classList.add("home");paint();window.scrollTo(0,0)};
@@ -548,7 +613,7 @@ let prepT=0,X=null,G=null,dragEnd=0,MV={};
 // Nachbar k (p/n) für Karte i vorbereiten. Rückgabe 1, wenn das Bild neu geschrieben werden musste.
 function prepSide(k,i){const S=ART[k],g=GH[k];if(i<0||i>=CARDS.length)return 0;
  const fresh=setArt(S,artFor(i)),m=missedAfter(i),nk=noticeKey(i,false,m),
-  sig=i+"|"+nk+"|"+(nk[0]==="m"?m.length:"")+"|"+fitGen+"|"+innerWidth+"x"+innerHeight+"|"+S._h.length;
+  sig=i+"|"+LANG+"|"+nk+"|"+(nk[0]==="m"?m.length:"")+"|"+fitGen+"|"+innerWidth+"x"+innerHeight+"|"+S._h.length;
  if(g._sig!==sig||fresh){g._sig=sig;fill(g,i);const n=g.querySelector(".notice");n.innerHTML=noticeHTML(nk,m.length,false);
   g.style.setProperty("--wash",WASH[(i*3+2)%WASH.length]);
   fitCore({T:g.querySelector(".text"),H:g.querySelector("h2"),S:S,pad:v=>g.style.top=v===""?"":v+"px"})}
@@ -610,7 +675,7 @@ function xfade(t){settle();if(RM()||document.body.classList.contains("home")||t=
  x.a[0].finished.then(()=>{if(X===x){X=null;x.done()}},()=>{})}
 
 // Wischen: Pointer Events, senkrecht scrollt der Browser selbst (touch-action: pan-y), waagerecht folgt die Karte dem Finger
-document.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"||!e.isPrimary||document.body.classList.contains("home")||(e.target.closest&&e.target.closest("#legs")))return;
+document.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"||!e.isPrimary||document.body.classList.contains("home")||SH||(e.target.closest&&e.target.closest(".sheet")))return;
  settle();G={id:e.pointerId,x0:e.clientX,y0:e.clientY,x:0,axis:0,s:[[e.timeStamp,e.clientX]],raf:0};
  if(!RM()){document.body.classList.add("swp");prep()}},{passive:true});
 document.addEventListener("pointermove",e=>{if(!G||e.pointerId!==G.id)return;
@@ -637,16 +702,65 @@ document.addEventListener("pointerup",e=>release(e,false),{passive:true});
 document.addEventListener("pointercancel",e=>release(e,true),{passive:true});
 // Nach dem Wischen keinen Klick auf einen Knopf unter dem Finger auslösen
 document.addEventListener("click",e=>{if(performance.now()-dragEnd<350){e.preventDefault();e.stopPropagation()}},true);
-document.addEventListener("keydown",e=>{if(document.body.classList.contains("home"))return;if(e.key==="ArrowRight")step(1);if(e.key==="ArrowLeft")step(-1)});
+document.addEventListener("keydown",e=>{if(document.body.classList.contains("home")||SH)return;if(e.key==="ArrowRight")step(1);if(e.key==="ArrowLeft")step(-1)});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")paint();if(follow&&document.visibilityState==="visible"&&!lock)try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(l=>{lock=l}).catch(()=>{})}catch(e){}});
 
 // Etappenliste
-LEGS.forEach((L,i)=>{const b=document.createElement("button"),dt=L.d.split("-");
- b.innerHTML=L.a+" → "+L.b+'<br><small>'+(+dt[2])+". "+MON[dt[1]-1]+" · "+L.km+" km</small>";
- b.onclick=()=>{manual(CARDS.findIndex(c=>c[0]===i));$("jump").open=false;window.scrollTo({top:0,behavior:"smooth"})};$("legs").appendChild(b)});
+LEGS.forEach((L,i)=>{const b=document.createElement("button");
+ b.onclick=()=>{manual(CARDS.findIndex(c=>c[0]===i));if(SH)closeSheet(true);else{$("jump").removeAttribute("open");window.scrollTo({top:0,behavior:"smooth"})}};$("legs").appendChild(b)});
+function legList(){document.querySelectorAll("#legs button").forEach((b,i)=>{const L=LEGS[i];b.innerHTML=L.a+" → "+L.b+'<br><small>'+legDate(L)+" · "+L.km+" km</small>"})}
+
+// ---- Etappenliste und Einstellungen als Blatt von unten ----
+// <dialog> mit showModal(): Fokus bleibt im Blatt, Escape schließt, die Seite dahinter ist gesperrt und scrollt nicht.
+// Ohne showModal klappt der Inhalt wie früher unter der Karte auf. Bewegt werden nur transform und opacity, die Bilder bleiben unberührt.
+var SH=null,shY=0,shTop=false;
+function openSheet(id){const d=$(id);if(!d)return;
+ if(typeof d.showModal!=="function"){if(d.hasAttribute("open"))d.removeAttribute("open");else d.setAttribute("open","");return}
+ if(d.open)return;settle();
+ const R=document.documentElement;shY=window.scrollY;shTop=false;
+ if(innerWidth>R.clientWidth)R.classList.add("gutter");R.classList.add("lock");
+ d.classList.remove("closing");d.classList.add("modal");
+ try{d.showModal()}catch(e){R.classList.remove("lock","gutter");d.classList.remove("modal");d.setAttribute("open","");return}
+ SH=d;
+ // Etappenliste: die aktuelle Etappe in die Mitte, sonst nach oben; Fokus ins Blatt
+ const b=d.querySelector(".sheetBody"),c=d.querySelector("#legs button.cur");
+ try{if(c){b.scrollTop=Math.max(0,c.offsetTop-(b.clientHeight-c.offsetHeight)/2);c.focus({preventScroll:true})}
+  else{b.scrollTop=0;d.querySelector(".sheetX").focus({preventScroll:true})}}catch(e){}}
+// top: danach an den Seitenanfang (nach dem Wählen einer Etappe), sonst bleibt die Seite, wo sie war
+function closeSheet(top){const d=SH;if(!d)return;shTop=shTop||!!top;
+ if(RM()){d.close();return}
+ if(d.classList.contains("closing"))return;d.classList.add("closing");
+ let done=0;const fin=()=>{if(done)return;done=1;d.removeEventListener("animationend",end);if(d.open)d.close()},end=e=>{if(e.target===d)fin()};
+ d.addEventListener("animationend",end);setTimeout(fin,320)}
+function sheetClosed(d){if(SH!==d)return;SH=null;d.classList.remove("closing","modal");
+ document.documentElement.classList.remove("lock","gutter");
+ if(shTop)window.scrollTo({top:0,behavior:"smooth"});else if(Math.abs(window.scrollY-shY)>1)window.scrollTo(0,shY);
+ try{$(d.id+"Btn").focus({preventScroll:true})}catch(e){}}
+["jump","opts"].forEach(id=>{const d=$(id),t=$(id+"Btn");if(!d||!t)return;
+ t.addEventListener("click",()=>openSheet(id));
+ d.querySelector(".sheetX").addEventListener("click",()=>{if(SH===d)closeSheet();else d.removeAttribute("open")});
+ d.addEventListener("cancel",e=>{e.preventDefault();closeSheet()});
+ d.addEventListener("close",()=>sheetClosed(d));
+ // Tippen auf die abgedunkelte Fläche (das Blatt selbst ist ganz vom Inhalt bedeckt)
+ d.addEventListener("click",e=>{if(e.target===d&&SH===d)closeSheet()})});
+
+// Feste Texte in der gewählten Sprache (data-t = Schlüssel in TX, data-h = mit Zeilenumbruch)
+function texts(){const R=document.documentElement;R.lang=LANG;document.title=T("title");
+ document.querySelectorAll("[data-t]").forEach(e=>{const v=T(e.dataset.t);if(e.hasAttribute("data-h"))e.innerHTML=v;else e.textContent=v});
+ document.querySelectorAll("[data-ta]").forEach(e=>e.setAttribute("aria-label",T(e.dataset.ta)));
+ document.querySelectorAll("button[data-sprache]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.sprache===LANG)));
+ $("gpsT").textContent=T(follow?"riding":"where");legList()}
+// Sprache wechseln: alles an Ort und Stelle neu schreiben, ohne neu zu laden. Bilder bleiben unberührt.
+function setLang(v){if(v!=="de"&&v!=="en")return;settle();LANG=v;try{localStorage.setItem("roadtrip-sprache",v)}catch(e){}
+ texts();stopSpeak();voice=null;try{SS&&pickVoice()}catch(e){}
+ fill($("pane"),idx);if(statF)stat(statF);
+ const n=$("notice");if(n){delete n.dataset.k;quiet++;notice();quiet--}
+ GH.p._sig=GH.n._sig="";fit()}
+document.querySelectorAll("button[data-sprache]").forEach(b=>b.addEventListener("click",()=>setLang(b.dataset.sprache)));
+texts();
 
 paint();
-if(saved()===null){document.body.classList.add("home");document.body.dataset.fresh=1;if($("go"))$("go").textContent="Los geht’s"}
+if(saved()===null){document.body.classList.add("home");document.body.dataset.fresh=1}
 else{show(saved());}
 setInterval(paint,600000);
 function quietPos(){try{navigator.permissions&&navigator.permissions.query({name:"geolocation"}).then(r=>{if(r.state==="granted")navigator.geolocation.getCurrentPosition(p=>{setPos(p.coords.latitude,p.coords.longitude);paint()},()=>{},{maximumAge:6e5,timeout:2e4})}).catch(()=>{})}catch(e){}}
