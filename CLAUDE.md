@@ -1,0 +1,78 @@
+# Roadtrip-Karten — brief for the next Claude
+
+You are picking up a finished, loved, working thing. Your job is to keep it that way while changing as little as the request needs. Read this once, then read `src/template.html`.
+
+## What it is
+
+A gift. One phone web page for an older German couple driving Seattle → British Columbia → Alaska Highway → Alaska → Yukon, 17 May – 20 June 2027, 21 driving legs, ~6,400 km. The passenger reads a short curious fact aloud every 5–10 km. 984 cards. GPS finds the card for where they are. Works without signal. Sibling project in the same style: `ggruenthaler/klassik-hitster`.
+
+The owner (their son, German, writes short messages, often several in a row, decides fast) cares about three things: the **facts**, the **art**, and that it is **simple**. He is not a developer by trade but reads code-adjacent explanations happily.
+
+## The vibe (this is the part to protect)
+
+- **A handmade postcard, not an app.** Paper background, handwriting font (Caveat) for everything, watercolour landscape on top, one thing per screen. No chrome, no menus, no badges, no emojis (inline stroke SVG icons only).
+- **Quiet and dry.** Like a well-travelled friend in the passenger seat. Never quiz-show, never cute.
+- **One screen, no scrolling to read a card.** `fit()` enforces this. The buttons never move.
+- **The art is alive but calm.** One motif per leg; mountains, trees and clouds vary slightly per card; mood follows the real sun (morning / day / evening / night).
+
+Things the owner has explicitly said — treat as law:
+- "Mir gefällt die Schrift, das grundsätzliche Feeling" → do not swap the font or centred text by default.
+- "I don't want a generally new layout, I just don't want to scroll" → fix problems inside the existing layout. A redesign was tried and rejected within minutes.
+- He picked palette "A · Gletscherblau" from three options. He likes being shown 2–3 options for visual decisions, then choosing.
+- He chose the round icon.
+
+## Card voice (for writing or editing facts)
+
+Reader: the father. Widely travelled, ran businesses, has lived a lot. He likes real stories: founders, deals, flops, odd decisions, personalities, niche knowledge about places and brands. Little science, few animals (currently ~5%).
+
+- German, "ihr" form where address is needed. 2–4 short sentences, ≤ ~260 characters. Title 2–6 words, unique.
+- Dry, concrete, one surprising turn. End on the fact, not on a comment about it. No exclamation marks, no puns, no questions to the reader.
+- German/Swiss/Austrian links are gold (Weyerhäuser, Astor, Steller, Shopify's founder, the Swiss bush pilot at Muncho Lake).
+- Legends are marked with „soll" / „angeblich". No politics verdicts, no national clichés, nothing grim.
+- **Accuracy is the open flank.** Cards were written from model knowledge; only a handful were checked against sources. Sub-agents flagged ~80 cards with unverified details. If asked to add cards: verify, or leave out. Never invent a year or a figure.
+
+Categories: `b` Geschäft & Geld, `k` Köpfe, `o` Orte, `a` Land & Leute, `g` Goldrausch, `s` Die Straße, `n` Tierwelt, `c` Kaffeepause (Tim Hortons).
+
+## How it is built
+
+The repo root is what GitHub Pages serves: `index.html` (everything in one file, ~390 KB, font embedded), `sw.js` (network-first cache for offline), `icon.png`, `README.md`.
+
+**Never edit `index.html` by hand. It is generated.**
+
+```
+src/template.html   CSS + HTML + JS, with placeholders /*CARDS*/ /*LEGS*/ /*FONT*/ /*CAT*/ /*N*/
+src/build.py        merges cards, places unpinned ones, fills the template → ../index.html, ../sw.js
+src/cards/*.txt     one card per line:  km|category|title|text     ("L<n>" opens leg n)
+                    km = integer from leg start, or "~" = put me in the biggest gap of this leg
+src/caveat.woff2    embedded font (SIL OFL)
+src/tests/          shot.py (smoke + screenshots), swipetest.py (gestures, fit, frame times)
+```
+
+Build: `python3 src/build.py` (prints card count and, per leg, count / biggest gap / average spacing; also lists duplicate titles). Tests need Playwright with Chromium: `python3 src/tests/shot.py` must print `errors []`; `python3 src/tests/swipetest.py` must print `FAILS []`.
+
+`build.py` also holds: `LEGS` (date, km, waypoints `[name, lat, lon, km]` — hand-placed, so along-route position can be off by a few km), `FIX` / `DROP` / `REPL` (small corrections applied to card files at build time; prefer editing the card file itself from now on).
+
+## Things that are fragile — read before touching
+
+1. **The watercolour filter is expensive.** Every picture is SVG shapes inside one `<g filter>` (feTurbulence + displacement). Rasterising it mid-animation caused a visible stutter on a Pixel 8a. The fix: three stacked picture layers (previous / current / next), each its own compositor layer with its own filter id, pre-rendered at idle; during motion only `transform` and `opacity` change. Do not animate anything that forces a repaint of a picture. `paint()` rewrites a picture only when its content changed.
+2. **`fit()` / `fitCore()`** make each card fit above the fixed bottom bar: text −3px → picture height 290→150 (crops sky, keeps sun/moon whole) → title → text floor 20px. It runs on the hidden neighbour panes too, so an incoming card lands at its final size. Anything that changes heights (new label line, pill, setting) must call `fit()`.
+3. **Mood = real sun height**, from device clock + date + location (`sunAt`, `dayPhase`). Without a location younger than 12 h it uses the *card's* place and the *leg's* date with the device's clock time as local time there. In June in the Yukon it never becomes "night" — that is correct, not a bug.
+4. **GPS → card**: position is projected onto every leg; stretches driven more than once (Whitehorse–Jake's Corner, Tok–Tetlin Junction, the Skagway road) are disambiguated by date during the trip, otherwise by the leg currently open. Off-route beyond 80 km shows a message.
+5. **Everything may be blocked** (sandboxed preview, old browser): geolocation, audio, speech, vibration, wake lock, localStorage, service worker. Every use is wrapped and fails silently. Keep it that way.
+6. **No external requests. One file.** That is what makes it work on the Alaska Highway.
+7. Swipe uses Pointer Events with `touch-action: pan-y`; `manual()` = user moved (pauses GPS following); `arrive()` = GPS moved (chime, optional read-aloud, missed-card pill).
+
+## Known open ends
+
+- Fact check across all 984 cards has been offered, not done.
+- UX items raised but not built: "ready for offline" confirmation; one sentence before the location prompt; dark page at night (only the header goes dark now); hint that an overnight stop has many cards; first-use swipe hint; favourites/search; battery note for the always-on screen; landscape.
+- Untested on real hardware: iPhone/Safari entirely; chime loudness; German voices for read-aloud; real GPS arrival in a car. Tested by the owner: Chrome on Pixel 8a.
+- At 360×640 one card (longest text) still runs a line under the bar. The parents' phone models are unknown.
+- Route assumptions: Prince George → Fort St. John via Hudson's Hope (Highway 29), so Dawson Creek's "Mile 0" is not on the route; day 1 crosses the border at Sumas.
+
+## Working with the owner
+
+- Answer in German unless he writes English. Lead with the result. Say plainly what was tested and what was not — he noticed and valued that.
+- Show, don't describe: a screenshot or the live page beats a paragraph.
+- Small, reversible steps. If a change alters the look, say so and offer the way back.
+- He likes delegating bulk work to sub-agents and having you plan and check. When several agents touch `src/template.html`, give each a clearly separate region and tell them to re-read before every edit.
