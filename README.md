@@ -1,1 +1,80 @@
-# roadtrip-fun-facts
+# Roadtrip-Karten
+
+Ein Reisebegleiter fürs Handy: 984 kurze, kuriose Fakten entlang einer Autoreise von Seattle über British Columbia, den Alaska Highway, Alaska und den Yukon. Im Schnitt kommt alle 6,5 Kilometer eine neue Karte, vorgelesen vom Beifahrer.
+
+**Zur Seite:** https://ggruenthaler.github.io/roadtrip-fun-facts/
+
+## Die Reise
+
+17. Mai bis 20. Juni 2027, 21 Fahretappen, rund 6.400 Kilometer:
+
+Seattle → Kamloops → Prince George → Fort St. John → Fort Nelson → Muncho Lake → Liard Hot Springs → Watson Lake → Whitehorse → Haines Junction → Tok → Anchorage → Talkeetna → Denali → Fairbanks → Tok → Dawson City → Whitehorse → Skagway → Whitehorse → Atlin → Whitehorse
+
+## So funktioniert es
+
+1. Seite einmal mit Internet öffnen. Danach läuft sie auch ohne Netz.
+2. Am besten über das Browser-Menü „Zum Home-Bildschirm“ hinzufügen. Dann liegt sie wie eine App auf dem Handy.
+3. Mit **zurück** und **weiter** blättert man in Fahrtrichtung durch die Strecke.
+4. **Wo sind wir?** bestimmt den Standort per GPS, springt zur passenden Karte und fährt dann mit: Sobald die nächste Karte erreicht ist, wechselt die Anzeige von selbst. Wer von Hand blättert, pausiert das Mitfahren.
+5. Über **Etappe wählen** springt man direkt zu einem Reisetag.
+
+Die Seite merkt sich die zuletzt gelesene Karte.
+
+## Die Karten
+
+Jede Karte gehört zu einer Etappe und einem Kilometer ab Etappenstart. Knapp zwei Drittel sind an einen Ort an der Strecke gebunden, der Rest füllt die Lücken dazwischen.
+
+| Rubrik | Inhalt |
+|---|---|
+| Geschäft & Geld | Gründer, Firmen, Geschäftsideen, Pleiten |
+| Köpfe | Persönlichkeiten und Originale |
+| Orte | Was es mit einem Ort auf sich hat |
+| Land & Leute | Alltag und Eigenheiten in Kanada und Alaska |
+| Goldrausch | Klondike, Cariboo, Atlin, Nome |
+| Die Straße | Bau und Geschichte des Alaska Highway und anderer Strecken |
+| Tierwelt | wenig, aber ein bisschen |
+| Kaffeepause | Tim Hortons |
+
+**Zur Verlässlichkeit:** Die Fakten sind sorgfältig zusammengetragen, aber nicht einzeln gegen Quellen geprüft. Legenden sind mit „soll“ oder „angeblich“ gekennzeichnet. Einzelne Jahreszahlen oder Beträge können danebenliegen.
+
+## Die Bilder
+
+Jede Etappe hat ein eigenes Aquarell-Motiv, zum Beispiel die Hängebrücke über den Liard, den Schilderwald von Watson Lake oder den Denali. Die Bilder werden im Browser gezeichnet und sind keine Bilddateien.
+
+- **Tageszeit:** Das Motiv richtet sich nach der Uhr des Handys: morgens (5–10 Uhr), tagsüber (10–17 Uhr), abends (17–22 Uhr) oder nachts (22–5 Uhr) mit Mond und Sternen.
+- **Mittsommer:** Ist der Standort bekannt und steht die Sonne dort um diese Zeit noch am Himmel, bleibt es Abend statt Nacht.
+- **Variation:** Berge, Wald, Wolken und Sonnenstand sehen bei jeder Karte etwas anders aus.
+
+## Dateien
+
+| Datei | Zweck |
+|---|---|
+| `index.html` | Die ganze Seite: Karten, Route, Bilder und Schrift in einer Datei |
+| `sw.js` | Hält die Seite für Strecken ohne Netz bereit |
+| `icon.png` | Symbol für den Home-Bildschirm |
+| `README.md` | Diese Beschreibung |
+
+## Technik
+
+- Eine einzelne statische HTML-Seite, gehostet über GitHub Pages. Keine App, kein Konto, keine Werbung.
+- Die Seite lädt nichts von fremden Servern. Die Schrift (Caveat, SIL Open Font License) ist eingebettet.
+- Der Standort wird nur im Browser verarbeitet und nirgendwohin gesendet. Gespeichert werden lokal auf dem Gerät die zuletzt gelesene Karte und der letzte Standort.
+- GPS braucht HTTPS und die Erlaubnis zur Ortung. Es funktioniert auch ohne Mobilfunknetz.
+- Die Route ist aus groben Wegpunkten gebaut. Die Kilometerangabe kann deshalb um einige Kilometer abweichen.
+- Auf Strecken, die mehrfach befahren werden (zum Beispiel Whitehorse–Jake’s Corner), entscheidet während der Reise das Datum, welche Etappe gemeint ist.
+
+## Karten ändern
+
+Die Karten stehen in `index.html` in der Liste `CARDS`. Jeder Eintrag hat die Form:
+
+```
+[Etappe, km, "Rubrik", "Titel", "Text"]
+```
+
+`Etappe` zählt ab 0, `km` ab Etappenstart. Die Rubrik ist ein Buchstabe: `b` Geschäft & Geld, `k` Köpfe, `o` Orte, `a` Land & Leute, `g` Goldrausch, `s` Die Straße, `n` Tierwelt, `c` Kaffeepause. Die Liste muss nach Etappe und Kilometer sortiert bleiben.
+
+Die Etappen mit Datum, Länge und Wegpunkten stehen in der Liste `LEGS`.
+
+---
+
+Ein privates Bastelprojekt als Geschenk für eine Reise. Im selben Stil wie das [Klassik Hitster](https://github.com/ggruenthaler/klassik-hitster).
