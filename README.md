@@ -41,8 +41,9 @@ Jede Karte gehört zu einer Etappe und einem Kilometer ab Etappenstart. Knapp zw
 
 Jede Etappe hat ein eigenes Aquarell-Motiv, zum Beispiel die Hängebrücke über den Liard, den Schilderwald von Watson Lake oder den Denali. Die Bilder werden im Browser gezeichnet und sind keine Bilddateien.
 
-- **Tageszeit:** Das Motiv richtet sich nach der Uhr des Handys: morgens (5–10 Uhr), tagsüber (10–17 Uhr), abends (17–22 Uhr) oder nachts (22–5 Uhr) mit Mond und Sternen.
-- **Mittsommer:** Ist der Standort bekannt und steht die Sonne dort um diese Zeit noch am Himmel, bleibt es Abend statt Nacht.
+- **Tageszeit:** Das Motiv erscheint als Morgen, Tag, Abend oder Nacht mit Mond und Sternen, je nachdem, wie hoch die Sonne gerade steht. Berechnet wird das aus Uhrzeit, Datum und Standort des Handys.
+- **Ohne Standort:** Ist der Standort nicht bekannt, gelten Ort und Reisedatum der gerade angezeigten Karte, zusammen mit der Uhrzeit des Handys.
+- **Mittsommer:** Im Norden wird es im Juni nicht richtig dunkel. Dort bleibt das Bild deshalb auch spät nachts beim Abend.
 - **Variation:** Berge, Wald, Wolken und Sonnenstand sehen bei jeder Karte etwas anders aus.
 
 ## Dateien

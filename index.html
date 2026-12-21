@@ -225,15 +225,27 @@ function scene(n,ph,pt,v){ph=ph??1;pt=Math.max(0,Math.min(1,pt??.5));v=v||0;cons
  let moon="";if(ph===3){moon=sun();body=body.replace(moon,"")}
  return SCENE_CACHE[k]=WCF.replace("SEED",n+3)+'<g filter="url(#wc)">'+body.replace(/^(<path[^>]*>)/,"$1"+clouds)+over+'</g>'+stars+moon}
 
-// Tageszeit des Kopfbilds nach der Uhr des Handys: morgens 5–10, tagsüber 10–17, abends 17–22, nachts 22–5 Uhr.
-// Ist der Standort bekannt und steht die Sonne dort noch am Himmel (Mittsommer im Norden), bleibt es Abend bzw. Morgen statt Nacht.
+// Tageszeit des Kopfbilds nach dem tatsächlichen Sonnenstand.
+// Mit Standort: Ort, Datum und Uhrzeit des Geräts. Ohne Standort: Ort und Datum der aktuellen Karte laut Reiseroute, dazu die Uhrzeit des Geräts als Ortszeit dort.
 let lastPos=null;try{lastPos=JSON.parse(localStorage.getItem("roadtrip-ort")||"null")}catch(e){}
-function sunElev(d,lat,lon){const n=Math.floor((d-new Date(Date.UTC(d.getUTCFullYear(),0,0)))/864e5),dec=-23.44*Math.cos(2*Math.PI*(n+10)/365)*Math.PI/180,
- st=d.getUTCHours()+d.getUTCMinutes()/60+lon/15,H=(st-12)*15*Math.PI/180,p=lat*Math.PI/180;return Math.asin(Math.sin(p)*Math.sin(dec)+Math.cos(p)*Math.cos(dec)*Math.cos(H))*180/Math.PI}
-function dayPhase(){const d=new Date(),h=d.getHours()+d.getMinutes()/60;let ph,pt;
- if(h>=5&&h<10){ph=0;pt=(h-5)/5}else if(h>=10&&h<17){ph=1;pt=(h-10)/7}else if(h>=17&&h<22){ph=2;pt=(h-17)/5}else{ph=3;pt=((h+2)%24)/7}
- if(ph===3&&lastPos&&sunElev(d,lastPos[0],lastPos[1])>-3){if(h>=12){ph=2;pt=1}else{ph=0;pt=0}}
- return [ph,pt]}
+function setPos(lat,lon){lastPos=[lat,lon,Date.now()];try{localStorage.setItem("roadtrip-ort",JSON.stringify(lastPos))}catch(e){}}
+// Sonnenhöhe e in Grad und Stundenwinkel H (negativ = Vormittag) für Zeitpunkt d (UTC) und Ort
+function sunAt(d,lat,lon){const n=Math.floor((d-Date.UTC(d.getUTCFullYear(),0,0))/864e5),dec=-23.44*Math.cos(2*Math.PI*(n+10)/365)*Math.PI/180,
+ st=((d.getUTCHours()+d.getUTCMinutes()/60+lon/15)%24+24)%24,H=(st-12)*15,p=lat*Math.PI/180;
+ return {e:Math.asin(Math.sin(p)*Math.sin(dec)+Math.cos(p)*Math.cos(dec)*Math.cos(H*Math.PI/180))*180/Math.PI,H:H,max:90-Math.abs(lat-dec*180/Math.PI)}}
+function placeAt(leg,km){const p=LEGS[leg].p;for(let k=0;k<p.length-1;k++)if(km<=p[k+1][3]){const f=(km-p[k][3])/(p[k+1][3]-p[k][3]||1);return [p[k][1]+f*(p[k+1][1]-p[k][1]),p[k][2]+f*(p[k+1][2]-p[k][2])]}return [p[p.length-1][1],p[p.length-1][2]]}
+function dayPhase(){const now=new Date();let d,lat,lon;
+ if(lastPos&&Date.now()-(lastPos[2]||0)<432e5){d=now;lat=lastPos[0];lon=lastPos[1]}
+ else{const c=CARDS[idx],q=placeAt(c[0],c[1]),dt=LEGS[c[0]].d.split("-");lat=q[0];lon=q[1];
+  // Sommerzeit an der Route: Alaska UTC−8, sonst UTC−7
+  const tz=(lon<-141||(lat<59.9&&lat>59.2&&lon<-134.9))?-8:-7;
+  d=new Date(Date.UTC(+dt[0],dt[1]-1,+dt[2],now.getHours()-tz,now.getMinutes()))}
+ const s=sunAt(d,lat,lon),cl=x=>Math.max(0,Math.min(1,x));
+ if(s.e<-6)return [3,cl(((s.H<0?s.H+360:s.H)-90)/180)];
+ // Schwelle zwischen Morgen/Abend und Tag: 15 Grad, im Winter mit flacher Sonne entsprechend weniger
+ const th=Math.max(2,Math.min(15,s.max*.55));
+ if(s.e<th)return s.H<0?[0,cl((s.e+6)/(th+6))]:[2,cl(1-(s.e+6)/(th+6))];
+ return [1,cl(.5+s.H/150)]}
 function paint(){const c=CARDS[idx],p=dayPhase(),home=document.body.classList.contains("home");document.body.classList.toggle("night",p[0]===3);$("scene").innerHTML=scene(home?0:c[0]+1,p[0],p[1],home?0:idx%7)}
 let idx=0, follow=false, watchId=null, here=null, lock=null;
 function save(){try{localStorage.setItem("roadtrip-karte",idx)}catch(e){}}
@@ -287,7 +299,7 @@ function locate(lat,lon,now){const all=project(lat,lon),min=Math.min(...all.map(
 function cardAt(leg,km){let r=-1,first=-1;CARDS.forEach((c,i)=>{if(c[0]===leg){if(first<0)first=i;if(c[1]<=km+1.5)r=i}});return r<0?first:r}
 function nextAfter(leg,km){for(const c of CARDS)if(c[0]===leg&&c[1]>km+1.5)return c[1]-km;return null}
 
-function onPos(p){const o=locate(p.coords.latitude,p.coords.longitude,new Date());here=o;lastPos=[p.coords.latitude,p.coords.longitude];try{localStorage.setItem("roadtrip-ort",JSON.stringify(lastPos))}catch(e){}
+function onPos(p){const o=locate(p.coords.latitude,p.coords.longitude,new Date());here=o;setPos(p.coords.latitude,p.coords.longitude);paint();
  const L=LEGS[o.leg];
  if(o.d>80){$("stat").textContent="Ihr seid gerade etwa "+Math.round(o.d/10)*10+" km von der Route entfernt. Die nächstgelegene Stelle liegt auf der Etappe "+L.a+" → "+L.b+".";
   if(follow){follow=false;show(cardAt(o.leg,o.km),true);stop()}return}
@@ -325,6 +337,8 @@ paint();
 if(saved()===null){document.body.classList.add("home");document.body.dataset.fresh=1;if($("go"))$("go").textContent="Los geht’s"}
 else{show(saved());}
 setInterval(paint,600000);
+function quietPos(){try{navigator.permissions&&navigator.permissions.query({name:"geolocation"}).then(r=>{if(r.state==="granted")navigator.geolocation.getCurrentPosition(p=>{setPos(p.coords.latitude,p.coords.longitude);paint()},()=>{},{maximumAge:6e5,timeout:2e4})}).catch(()=>{})}catch(e){}}
+quietPos();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")quietPos()});
 try{if(location.protocol==="https:"&&"serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
 </script>
 </body></html>
