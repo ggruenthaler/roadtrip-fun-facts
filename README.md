@@ -37,7 +37,7 @@ Jede Karte gehört zu einer Etappe und einem Kilometer ab Etappenstart. Knapp zw
 | Tierwelt | wenig, aber ein bisschen |
 | Kaffeepause | Tim Hortons |
 
-**Zur Verlässlichkeit:** Die Fakten sind sorgfältig zusammengetragen, aber nicht einzeln gegen Quellen geprüft. Legenden sind mit „soll“ oder „angeblich“ gekennzeichnet. Einzelne Jahreszahlen oder Beträge können danebenliegen.
+**Zur Verlässlichkeit:** Im Dezember 2026 wurden alle 984 Karten auf ihre Fakten geprüft: 36 gründlich anhand von Quellen, die übrigen 948 in einem schnellen Durchgang auf „stimmt im Großen und Ganzen“. 44 Karten wurden dabei korrigiert. Legenden sind mit „soll“ oder „angeblich“ gekennzeichnet. Einzelne Jahreszahlen oder Beträge können trotzdem danebenliegen.
 
 ## Die Bilder
 

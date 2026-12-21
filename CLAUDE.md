@@ -29,7 +29,7 @@ Reader: the father. Widely travelled, ran businesses, has lived a lot. He likes 
 - Dry, concrete, one surprising turn. End on the fact, not on a comment about it. No exclamation marks, no puns, no questions to the reader.
 - German/Swiss/Austrian links are gold (Weyerhäuser, Astor, Steller, Shopify's founder, the Swiss bush pilot at Muncho Lake).
 - Legends are marked with „soll" / „angeblich". No politics verdicts, no national clichés, nothing grim.
-- **Accuracy is the open flank.** Cards were written from model knowledge; only a handful were checked against sources. Sub-agents flagged ~80 cards with unverified details. If asked to add cards: verify, or leave out. Never invent a year or a figure.
+- **Accuracy.** Cards were written from model knowledge. In December 2026 all 984 had a fact check: 36 in depth against sources, 948 in a quick "generally true" pass; 29 + 15 were corrected. The quick pass is not proof, so a single year or figure can still be off. If asked to add cards: verify, or leave out. Never invent a year or a figure.
 
 English versions: same voice, "you" where address is needed, same length limits.
 
@@ -81,10 +81,9 @@ Build: `python3 src/build.py` (prints card count and, per leg, count / biggest g
 
 ## Known open ends
 
-- Fact check across all 984 cards has been offered, not done.
 - UX items raised but not built: one sentence before the location prompt; dark page at night (only the header goes dark now); hint that an overnight stop has many cards; first-use swipe hint; favourites/search; battery note for the always-on screen; landscape.
 - Untested on real hardware: iPhone/Safari entirely; chime loudness; real GPS arrival in a car; resuming after unlocking a real phone; whether iOS Safari reports geolocation as `granted` across visits (if not, following resumes only after a tap). Tested by the owner: Chrome on Pixel 8a.
-- At 360×640 one card (longest text) still runs a line under the bar. The parents' phone models are unknown.
+- The parents' phone models are unknown (all cards fit at 412×915 and 360×640, every text size, both fonts).
 - Route assumptions: Prince George → Fort St. John via Hudson's Hope (Highway 29), so Dawson Creek's "Mile 0" is not on the route; day 1 crosses the border at Sumas.
 
 ## Working with the owner
