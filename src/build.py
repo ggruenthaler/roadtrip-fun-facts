@@ -66,13 +66,41 @@ J = lambda o: json.dumps(o, ensure_ascii=False, separators=(',', ':'))
 html = (html.replace('/*FONT*/', font).replace('/*LEGS*/', J(legs)).replace('/*CARDS*/', J(cards))
         .replace('/*CAT*/', J(CAT)).replace('/*N*/', str(len(cards))))
 open(OUT + 'index.html', 'w', encoding='utf8').write(html)
-open(OUT + 'sw.js', 'w').write("""// Hält die Seite für Strecken ohne Netz bereit.
-const C='roadtrip-v1';
-self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html'])))});
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;
- e.respondWith(fetch(e.request).then(r=>{const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp));return r}).catch(()=>caches.match(e.request,{ignoreSearch:true}).then(r=>r||caches.match('index.html'))))});
-""")
+
+# Für „Zum Home-Bildschirm“: Name, Farben, Symbole. Alle Pfade relativ (GitHub Pages liegt unter /roadtrip-fun-facts/).
+ICONS = [('icon-192.png', '192x192', 'any'), ('icon-512.png', '512x512', 'any'), ('icon-maskable-512.png', '512x512', 'maskable')]
+open(OUT + 'manifest.webmanifest', 'w', encoding='utf8').write(json.dumps({
+    "name": "Roadtrip Cards", "short_name": "Roadtrip", "lang": "en", "start_url": "./", "scope": "./", "display": "standalone",
+    "background_color": "#FAF8F2", "theme_color": "#FAF8F2",
+    "icons": [{"src": f, "sizes": s, "type": "image/png", "purpose": p} for f, s, p in ICONS]}, indent=1) + '\n')
+
+# Service Worker. Der Cache-Name enthält eine Prüfsumme der gebauten Seite: jede neue Fassung ändert sw.js,
+# der Browser lädt sie im Hintergrund in einen neuen Cache und löscht den alten erst, wenn der neue vollständig ist.
+FILES = ['index.html', 'manifest.webmanifest', 'icon.png'] + [f for f, _, _ in ICONS]
+for f in FILES: assert os.path.exists(OUT + f), 'fehlt: ' + f
+import hashlib
+V = hashlib.sha256(html.encode('utf8')).hexdigest()[:16]
+open(OUT + 'sw.js', 'w').write("""// Hält die Seite für Strecken ohne Netz bereit. Erzeugt von src/build.py, nicht von Hand ändern.
+// Seite, Symbole und Manifest kommen sofort aus dem Cache, auch bei schwachem Netz. Eine neue Fassung erkennt der Browser
+// daran, dass sich diese Datei ändert (V = Prüfsumme von index.html), lädt sie im Hintergrund und zeigt sie beim nächsten Öffnen.
+const V='%s',C='roadtrip-'+V,F=%s;
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil((async()=>{
+ // an Browser- und Server-Cache vorbei laden; nur übernehmen, wenn die Seite genau zu dieser Fassung passt
+ const r=await fetch(new Request('index.html',{cache:'reload'}));if(!r.ok)throw new Error('index.html '+r.status);
+ const b=await r.arrayBuffer();if(hex(await crypto.subtle.digest('SHA-256',b)).slice(0,16)!==V)throw new Error('index.html passt nicht zu '+V);
+ const c=await caches.open(C);await c.addAll(F.slice(1).map(u=>new Request(u,{cache:'reload'})));
+ await c.put('index.html',new Response(b,{headers:{'Content-Type':'text/html; charset=utf-8'}}))})())});
+// Erst jetzt, mit vollständigem neuem Cache, die alten Fassungen löschen. Eine offene Seite bleibt, wie sie ist.
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('roadtrip-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{const q=e.request,u=new URL(q.url),s=new URL(self.registration.scope);
+ if(q.method!=='GET'||u.origin!==s.origin)return;
+ // Aufruf der Seite (Verzeichnis oder index.html, mit oder ohne ?…): immer die gespeicherte Seite
+ const page=q.mode==='navigate'&&(u.pathname===s.pathname||u.pathname===s.pathname+'index.html'),k=page?'index.html':q;
+ e.respondWith((async()=>{const c=await caches.open(C);
+  const r=await c.match(k,{ignoreSearch:true})||await caches.match(k,{ignoreSearch:true});if(r)return r;
+  return fetch(q)})())});
+""" % (V, json.dumps(FILES)))
 tot = sum(l["km"] for l in legs)
 print(len(cards), 'Karten,', tot, 'km,', round(tot / len(cards), 1), 'km je Karte,', len(html) // 1024, 'KB')
 from collections import Counter
@@ -84,3 +112,4 @@ for lg, ti in (('de', 3), ('en', 5)):
     tt = Counter(x[ti] for x in cards); print('doppelte Titel (' + lg + '):', [k for k, v in tt.items() if v > 1])
     print('längste Texte (' + lg + '):', sorted(len(x[ti + 1]) for x in cards)[-5:])
 print('Karten ohne Englisch:', noen)
+print('Offline-Fassung (Cache in sw.js):', 'roadtrip-' + V)

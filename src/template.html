@@ -6,6 +6,7 @@
 <meta name="claude:search" content="Roadtrip-Karten: ein Stapel kurzer, kurioser Fakten entlang einer Autoreise von Seattle über den Alaska Highway nach Alaska und in den Yukon. Man blättert entlang der Route vor und zurück oder lässt per GPS die Karte zum aktuellen Standort anzeigen. Handgeschriebene Schrift auf Papierton mit Aquarell-Berglandschaften in Gletscherblau, gedacht fürs Handy des Beifahrers.">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Cdefs%3E%3CclipPath id=%22c%22%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%2232%22/%3E%3C/clipPath%3E%3C/defs%3E%3Cg clip-path=%22url%28%23c%29%22%3E%3Crect width=%2264%22 height=%2264%22 fill=%22%23CFE4EA%22/%3E%3Ccircle cx=%2246%22 cy=%2218%22 r=%227%22 fill=%22%23F3DFA6%22/%3E%3Cpath d=%22M4 50L22 20L31 34L40 24L60 50Z%22 fill=%22%236C98AE%22/%3E%3Cpath d=%22M22 20L27 28L23 27L21 31L17.5 27.5Z M40 24L44 29.5L40.5 29L39 32L36 28.5Z%22 fill=%22%23FAF8F2%22/%3E%3Cpath d=%22M0 46L18 34L32 46L46 36L64 47V64H0Z%22 fill=%22%234B7B90%22/%3E%3Cpath d=%22M0 54H64V64H0Z%22 fill=%22%232E5C58%22/%3E%3C/g%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#FAF8F2">
 <style>
 @font-face{font-family:Caveat;src:url(data:font/woff2;base64,/*FONT*/) format("woff2");font-weight:400 700;font-display:swap}
@@ -46,6 +47,8 @@ h1 button{background:none;border:0;padding:0;font-weight:700}
 #home .lang{display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--soft);margin:1vh 0 0}
 #home .lang button{background:none;border:0;color:inherit;font-size:22px;min-height:44px;padding:0 12px 3px}
 #home .lang button[aria-pressed="true"]{font-weight:700}
+/* Offline: eine leise Zeile, erst sichtbar, wenn die Seite wirklich im Speicher des Handys liegt */
+#home .ready{font-size:20px;color:var(--soft);max-width:320px;margin:1.5vh auto 0;line-height:1.15;text-wrap:balance}
 </style>
 <div id="home">
   <p class="big" data-t="big" data-h>Roadtrip<br>Cards</p>
@@ -53,6 +56,7 @@ h1 button{background:none;border:0;padding:0;font-weight:700}
   <button class="go" id="go" data-t="go">Let’s go</button>
   <button class="gps pin" id="gpsHome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C7 15 5 12 5 9a7 7 0 0 1 14 0c0 3-2 6-7 12Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="9" r="2.3" fill="currentColor"/></svg><span data-t="where">Where are we?</span></button>
   <p class="how" data-t="how">Flip forward and back along the route – or let it show the card for where you are.</p>
+  <p class="ready" id="readyHome" data-t="ready" hidden>Saved on this phone. Works without signal.</p>
   <p class="lang"><button data-sprache="en" lang="en">English</button><span aria-hidden="true">·</span><button data-sprache="de" lang="de">Deutsch</button></p>
 </div>
 
@@ -87,9 +91,6 @@ body:not(.home){padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 .home .nav{display:none}
 .nav>button{flex:1 1 0;max-width:160px;min-width:0;min-height:48px;font-size:30px;font-weight:700;line-height:1;background:#ffffffb3;border:2.5px solid var(--ink);border-radius:30px;padding:2px 10px 5px;white-space:nowrap}
 .nav>button:disabled{opacity:.3}
-#barMid{display:flex;align-items:center;justify-content:center;flex:none}
-#barMid:empty{display:none}
-#barMid>*{min-width:48px;min-height:48px}
 #gps{font-size:28px;margin-top:22px}
 #stat{font-size:22px;color:var(--soft);min-height:26px;margin:8px auto 0;max-width:340px;line-height:1.12}
 /* Etappenliste und Einstellungen: leise Textlinks unter der Karte, sie öffnen ein Blatt von unten über der abgedunkelten Seite */
@@ -138,9 +139,6 @@ html.lock{overflow:hidden}html.gutter{scrollbar-gutter:stable}
 .notice .back{color:var(--acc);background:#fffffff0;border-color:var(--acc)}
 .notice .pill svg{width:24px;height:24px;flex:none}
 .notice .pillX{width:48px;padding:0;justify-content:center;background:#fffffff0;border-radius:50%}
-#barMid #speak{width:52px;height:52px;padding:0;display:flex;align-items:center;justify-content:center;background:#fffffff0;border:2.5px solid var(--ink);border-radius:50%;color:var(--ink)}
-#barMid #speak svg{width:28px;height:28px}
-#barMid #speak[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
 #optsBody .opt.tog{flex-direction:row;align-items:center;gap:12px;min-height:48px;cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent}
 #optsBody .opt.tog input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
 #optsBody .opt.tog .tg{flex:none;width:56px;height:32px;border:2.5px solid var(--ink);border-radius:20px 18px 20px 17px;background:#fffffff0;position:relative;transition:background .15s}
@@ -149,8 +147,7 @@ html.lock{overflow:hidden}html.gutter{scrollbar-gutter:stable}
 #optsBody .opt.tog input:checked+.tg::after{background:var(--paper);transform:translateX(23px)}
 #optsBody .opt.tog input:focus-visible+.tg{outline:3px solid var(--acc);outline-offset:3px}
 #optsBody .opt.tog>.tl{flex:1;font-size:23px;color:var(--ink);text-align:left;line-height:1.1}
-#optsBody .optHint{margin:-10px 0 0;font-size:19px;line-height:1.15;color:var(--soft);text-align:left}
-#optsBody .optHint[hidden]{display:none}
+#optReady{font-size:19px;line-height:1.15;color:var(--soft);max-width:360px;margin:20px auto 0}
 </style>
 <div id="card">
   <div class="pane" id="pane">
@@ -165,7 +162,7 @@ html.lock{overflow:hidden}html.gutter{scrollbar-gutter:stable}
     <div class="text" id="text"></div>
   </div>
   </div>
-  <div class="nav" id="bar"><button id="prev" data-t="prev">‹ back</button><span id="barMid"></span><button id="next" data-t="next">next ›</button></div>
+  <div class="nav" id="bar"><button id="prev" data-t="prev">‹ back</button><button id="next" data-t="next">next ›</button></div>
   <button id="gps" class="pin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C7 15 5 12 5 9a7 7 0 0 1 14 0c0 3-2 6-7 12Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="9" r="2.3" fill="currentColor"/></svg><span id="gpsT">Where are we?</span></button>
   <div id="stat" role="status"></div>
   <button type="button" class="lnk" id="jumpBtn" aria-haspopup="dialog" data-t="jump">Choose a leg</button>
@@ -175,7 +172,7 @@ html.lock{overflow:hidden}html.gutter{scrollbar-gutter:stable}
     <div class="opt" id="optLang"><span id="optLangL">Sprache · Language</span><div class="seg" role="group" aria-labelledby="optLangL"><button data-sprache="en" lang="en">English</button><button data-sprache="de" lang="de">Deutsch</button></div></div>
     <div class="opt" id="optTextSize"><span id="optTextSizeL" data-t="size">Text size</span><div class="seg" role="group" aria-labelledby="optTextSizeL"><button data-groesse="normal" data-t="sNormal">normal</button><button data-groesse="gross" data-t="sGross">large</button><button data-groesse="sehrgross" data-t="sSehr">very large</button></div></div>
     <div class="opt" id="optTextFont"><span id="optTextFontL" data-t="font">Font</span><div class="seg" role="group" aria-labelledby="optTextFontL"><button data-schrift="hand" data-t="hand">Handwriting</button><button data-schrift="druck" class="serif" data-t="druck">Print</button></div></div>
-  </div></div></dialog>
+  </div><p id="optReady" data-t="ready" hidden>Saved on this phone. Works without signal.</p></div></dialog>
 </div>
 <script>
 // Einstellungen für den Kartentext: Schriftgröße und Schriftart, gemerkt im Gerät
@@ -241,11 +238,11 @@ const TX={
   noPos:"Der Standort lässt sich gerade nicht bestimmen. Blättert einfach selbst oder wählt die Etappe.",
   off:(d,L)=>"Ihr seid gerade etwa "+d+" km von der Route entfernt. Die nächstgelegene Stelle liegt auf der Etappe "+L.a+" → "+L.b+".",
   at:(km,w)=>"Ihr seid bei km "+km+" ("+w+").",last:" Das war die letzte Karte dieser Etappe.",nextIn:n=>" Nächste Karte in "+n+" km.",
-  jump:"Etappe wählen",opts:"Einstellungen",size:"Schriftgröße",sNormal:"normal",sGross:"groß",sSehr:"sehr groß",font:"Schrift",hand:"Handschrift",druck:"Druckschrift",
-  sound:"Ton bei neuer Karte",auto:"Neue Karten automatisch vorlesen",hint:"Tippt dafür einmal auf den Lautsprecher.",speak:"Vorlesen",speakStop:"Vorlesen beenden",
+  jump:"Etappe wählen",opts:"Einstellungen",ready:"Auf diesem Handy gespeichert. Läuft auch ohne Netz.",size:"Schriftgröße",sNormal:"normal",sGross:"groß",sSehr:"sehr groß",font:"Schrift",hand:"Handschrift",druck:"Druckschrift",
+  sound:"Ton und Vibration bei neuer Karte",still:"Suche weiter nach eurem Standort …",
   back:"Zurück zum Standort",missed:m=>m+(m===1?" Karte":" Karten")+" verpasst · ansehen",missX:"Hinweis auf verpasste Karten ausblenden",close:"Schließen",
   mon:["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"],date:(d,m)=>d+". "+TX.de.mon[m],
-  day:(n,N,dt)=>"Etappe "+n+" von "+N+" · "+dt,km:(k,L,w)=>"km "+k+" von "+L+" · "+w,nIn:"in ",nAt:"bei ",nPast:"hinter ",nBefore:"vor ",voice:"de-DE"},
+  day:(n,N,dt)=>"Etappe "+n+" von "+N+" · "+dt,km:(k,L,w)=>"km "+k+" von "+L+" · "+w,nIn:"in ",nAt:"bei ",nPast:"hinter ",nBefore:"vor "},
  en:{title:"Roadtrip Cards",big:"Roadtrip<br>Cards",sub:CARDS.length+" curiosities between<br>Seattle, Alaska and the Yukon",go:"Let’s go",where:"Where are we?",
   how:"Flip forward and back along the route – or let it show the card for where you are.",prev:"‹ back",next:"next ›",riding:"riding along …",
   seek:"Finding your location …",paused:"Riding along is paused. Tap “Where are we?” to jump back to where you are.",
@@ -253,11 +250,11 @@ const TX={
   noPos:"Your location can’t be found right now. Just flip through by hand or choose the leg.",
   off:(d,L)=>"You are about "+d+" km from the route right now. The nearest point is on the leg "+L.a+" → "+L.b+".",
   at:(km,w)=>"You are at km "+km+" ("+w+").",last:" That was the last card of this leg.",nextIn:n=>" Next card in "+n+" km.",
-  jump:"Choose a leg",opts:"Settings",size:"Text size",sNormal:"normal",sGross:"large",sSehr:"very large",font:"Font",hand:"Handwriting",druck:"Print",
-  sound:"Chime for each new card",auto:"Read new cards aloud automatically",hint:"To allow this, tap the speaker once.",speak:"Read aloud",speakStop:"Stop reading",
+  jump:"Choose a leg",opts:"Settings",ready:"Saved on this phone. Works without signal.",size:"Text size",sNormal:"normal",sGross:"large",sSehr:"very large",font:"Font",hand:"Handwriting",druck:"Print",
+  sound:"Sound and vibration for new cards",still:"Still looking for your position …",
   back:"Back to where you are",missed:m=>m+(m===1?" card":" cards")+" missed · view",missX:"Hide the missed-cards notice",close:"Close",
   mon:["January","February","March","April","May","June","July","August","September","October","November","December"],date:(d,m)=>d+" "+TX.en.mon[m],
-  day:(n,N,dt)=>"Leg "+n+" of "+N+" · "+dt,km:(k,L,w)=>"km "+k+" of "+L+" · "+w,nIn:"in ",nAt:"near ",nPast:"past ",nBefore:"before ",voice:"en-US"}};
+  day:(n,N,dt)=>"Leg "+n+" of "+N+" · "+dt,km:(k,L,w)=>"km "+k+" of "+L+" · "+w,nIn:"in ",nAt:"near ",nPast:"past ",nBefore:"before "}};
 let LANG="en";try{const v=localStorage.getItem("roadtrip-sprache");if(v==="de"||v==="en")LANG=v}catch(e){}
 const T=k=>TX[LANG][k];
 // Titel und Text einer Karte in der gewählten Sprache; Name eines Wegpunkts (Index 4 = englischer Name, nur wo anders)
@@ -489,38 +486,49 @@ function onPos(p){const o=locate(p.coords.latitude,p.coords.longitude,new Date()
  if(follow){const t=cardAt(o.leg,o.km);if(t!==idx)arrive(t);else{cuePos=true;stripNow()}}
  else stripNow();
  notice()}
-function onErr(e){stop();const k=e&&e.code===1?"denied":"noPos";stat(()=>T(k))}
-function stop(){follow=false;if(watchId!==null){try{navigator.geolocation.clearWatch(watchId)}catch(e){}watchId=null}
+// Mitfahren wird im Gerät gemerkt („Wo sind wir?“ angetippt und nicht wieder ausgeschaltet). Nach dem Neuladen und beim Zurückkommen
+// fährt die Karte wieder mit, wenn die Ortung schon erlaubt ist. Blättern von Hand pausiert nur bis zum nächsten Laden (paused).
+var paused=false,retryT=0;
+function wantF(){try{return localStorage.getItem("roadtrip-mitfahren")==="1"}catch(e){return false}}
+function setWantF(on){try{if(on)localStorage.setItem("roadtrip-mitfahren","1");else localStorage.removeItem("roadtrip-mitfahren")}catch(e){}}
+// Nur „nicht erlaubt“ beendet das Mitfahren. Zeitüberschreitung und „gerade nicht verfügbar“ (z. B. kalter GPS-Start ohne Netz): weitersuchen
+function onErr(e){if(e&&(e.code===2||e.code===3)&&follow){stat(()=>T("still"));clearTimeout(retryT);retryT=setTimeout(()=>{if(follow)watch()},5000);return}
+ stop();if(e&&e.code===1)setWantF(false);const k=e&&e.code===1?"denied":"noPos";stat(()=>T(k))}
+function stop(){follow=false;clearTimeout(retryT);if(watchId!==null){try{navigator.geolocation.clearWatch(watchId)}catch(e){}watchId=null}
  if(lock){try{lock.release()}catch(e){}lock=null}
  $("gps").classList.remove("on");$("gpsT").textContent=T("where");notice()}
+// Standort beobachten. fresh: die erste Ortung danach springt still zur passenden Karte und zählt nichts als verpasst
+function watch(fresh){if(fresh)cuePos=false;
+ try{if(watchId!==null)navigator.geolocation.clearWatch(watchId);
+  watchId=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:20000,timeout:60000})}catch(e){onErr()}}
+// Bildschirm anlassen, solange die Karte mitfährt (der Browser gibt die Sperre frei, sobald die Seite verdeckt ist)
+function awake(){try{if(follow&&(!lock||lock.released)&&navigator.wakeLock)navigator.wakeLock.request("screen").then(l=>{if(follow)lock=l;else l.release().catch(()=>{})}).catch(()=>{})}catch(e){}}
 function start(){document.body.classList.remove("home");if(document.body.dataset.fresh){show(saved()??0);delete document.body.dataset.fresh}
  if(!("geolocation" in navigator)){onErr();return}
- follow=true;$("gps").classList.add("on");$("gpsT").textContent=T("riding");stat(()=>T("seek"));
- try{if(watchId!==null)navigator.geolocation.clearWatch(watchId);
-  watchId=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:20000,timeout:60000})}catch(e){onErr()}
- // Bildschirm anlassen, solange die Karte mitfährt
- try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(l=>{lock=l}).catch(()=>{})}catch(e){}
- cuePos=false;notice()}
-// Blättern durch die Nutzer: Mitfahren pausiert. how=1: ohne kleine Einblend-Animation (Wischen/Überblenden zeigt den Wechsel schon)
-function manual(i,how){quiet++;if(follow){stop();stat(()=>T("paused"))}quiet--;show(i,!how)}
+ follow=true;paused=false;setWantF(true);$("gps").classList.add("on");$("gpsT").textContent=T("riding");stat(()=>T("seek"));
+ watch(true);awake();notice()}
+// Beim Laden und beim Zurückkommen auf die Seite: weiter mitfahren. Ohne schon erteilte Erlaubnis keine Ortung (keine Nachfrage ohne Antippen)
+function resume(){if(follow){watch(true);awake();return}
+ if(paused||!wantF())return;
+ try{navigator.permissions.query({name:"geolocation"}).then(r=>{if(r.state==="granted"&&!follow&&!paused&&wantF())start()}).catch(()=>{})}catch(e){}}
+// Blättern durch die Nutzer: Mitfahren pausiert bis zum nächsten Laden. how=1: ohne kleine Einblend-Animation (Wischen/Überblenden zeigt den Wechsel schon)
+function manual(i,how){quiet++;paused=true;if(follow){stop();stat(()=>T("paused"))}quiet--;show(i,!how)}
 
-// ---- Hinweise bei neuen Karten (Ton, Vibration), verpasste Karten, Vorlesen ----
-// Alles in try/catch: Audio, Sprache, Vibration und localStorage dürfen in jeder Umgebung fehlen.
-var quiet=0,missed=[],cuePos=false,actx=null,autoT=0,SS=null,voice=null,spIdx=-1,spTok=0,spAt=0,spUnlocked=false;
+// ---- Hinweise bei neuen Karten (Ton und Vibration, ausgeschaltet bis zum Einschalten), verpasste Karten ----
+// Alles in try/catch: Audio, Vibration und localStorage dürfen in jeder Umgebung fehlen.
+var quiet=0,missed=[],cuePos=false,actx=null;
 function optGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function optSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
-var soundOn=optGet("roadtrip-ton")!=="0",autoRead=optGet("roadtrip-vorlesen")==="1";
-try{if(window.speechSynthesis&&window.SpeechSynthesisUtterance)SS=window.speechSynthesis}catch(e){SS=null}
+var alertOn=optGet("roadtrip-ton")==="1";
 const SVG=(d,w)=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="'+(w||2.2)+'" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>';
 const IC_PIN='<path d="M12 21C7 15 5 12 5 9a7 7 0 0 1 14 0c0 3-2 6-7 12Z"/><circle cx="12" cy="9" r="2.2"/>',
  IC_CARDS='<path d="M8 6.5h10.5a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V7.5a1 1 0 0 1 1-1Z"/><path d="M4.5 16.5V5a1 1 0 0 1 1-1H15"/>',
- IC_X='<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
- IC_SPK='<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4Z"/><path d="M15.5 9.2c1 .8 1.5 1.8 1.5 2.8s-.5 2-1.5 2.8"/><path d="M18 6.8c1.7 1.4 2.6 3.2 2.6 5.2s-.9 3.8-2.6 5.2"/>';
+ IC_X='<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>';
 
 function unlockAudio(){try{if(!actx){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;actx=new A()}
  if(actx.state==="suspended"){const r=actx.resume();r&&r.catch&&r.catch(()=>{})}
  const b=actx.createBuffer(1,1,22050),s=actx.createBufferSource();s.buffer=b;s.connect(actx.destination);s.start(0)}catch(e){}}
-// Zwei leise Töne (E5, dann H5), weich ein- und ausgeblendet. Gibt 1 zurück, wenn gespielt.
+// Zwei leise Töne (E5, dann H5), weich ein- und ausgeblendet
 function chime(){try{if(!actx)return 0;if(actx.state==="suspended"){const r=actx.resume();r&&r.catch&&r.catch(()=>{})}
  const t=actx.currentTime+.04;[[659.25,0],[987.77,.18]].forEach(n=>{const o=actx.createOscillator(),g=actx.createGain();
   o.type="sine";o.frequency.value=n[0];g.gain.setValueAtTime(0,t+n[1]);g.gain.linearRampToValueAtTime(.13,t+n[1]+.025);g.gain.exponentialRampToValueAtTime(.0008,t+n[1]+.9);
@@ -533,13 +541,12 @@ function arrive(t){const cur=idx,sync=cuePos,same=CARDS[t][0]===CARDS[cur][0];cu
  xfade(t);
  // Erste Ortung nach dem Antippen und Rücksprünge durch GPS-Zittern: still
  if(!sync||(same&&t<cur))return;
- const ch=soundOn?chime():0;try{navigator.vibrate&&navigator.vibrate(150)}catch(e){}
- if(autoRead&&spUnlocked&&SS){clearTimeout(autoT);autoT=setTimeout(()=>{if(idx===t&&follow)say(t)},ch?950:120)}}
+ if(alertOn){chime();try{navigator.vibrate&&navigator.vibrate(150)}catch(e){}}}
 
-// Nach jedem show(): gesehene Karte abhaken, Vorlesen einer anderen Karte beenden, Hinweis aktualisieren
+// Nach jedem show(): gesehene Karte abhaken, Hinweis aktualisieren
 function cueShown(){if(!missed)return;
  if(missed.length){if(idx===missed[missed.length-1])missed=[];else{const k=missed.indexOf(idx);if(k>=0)missed.splice(k,1)}}
- if(spIdx>=0&&spIdx!==idx)stopSpeak();notice()}
+ notice()}
 
 // Welcher Hinweis gehört zu Karte i (fl = fährt mit, ms = Liste verpasster Karten)?
 function noticeKey(i,fl,ms){const pc=here&&here.d<=80?cardAt(here.leg,here.km):-1,browsing=!fl&&pc>=0&&i!==pc;
@@ -553,50 +560,27 @@ function noticeHTML(k,m,ids){const I=x=>ids?' id="'+x+'"':"";if(!k)return "";
 function notice(){const n=$("notice");if(!n||!missed)return;
  const k=noticeKey(idx,follow,missed);
  if(n.dataset.k===k)return;n.dataset.k=k;n.innerHTML=noticeHTML(k,missed.length,true);
- if(k==="b")$("pillBack").onclick=()=>{unlockAudio();start()};
+ if(k==="b")$("pillBack").onclick=()=>{if(alertOn)unlockAudio();start()};
  else if(k){$("pillMiss").onclick=()=>{const f=missed[0];if(f!==undefined)manual(f)};
   $("pillMissX").onclick=()=>{missed=[];notice()}}
  // Ein Hinweis kommt oder geht: Karte neu einpassen, damit der Text nicht unter die Leiste rutscht
  if(!quiet)fit()}
 
-// Vorlesen
-function pickVoice(){try{const v=SS.getVoices()||[];
- if(LANG==="de"){const de=v.filter(x=>/^de([-_]|$)/i.test(x.lang||""));voice=de.find(x=>/^de[-_]DE/i.test(x.lang)&&x.localService)||de.find(x=>/^de[-_]DE/i.test(x.lang))||de[0]||null}
- else{const en=v.filter(x=>/^en([-_]|$)/i.test(x.lang||""));voice=en.find(x=>/^en[-_]US/i.test(x.lang)&&x.localService)||en.find(x=>x.localService)||en.find(x=>/^en[-_]US/i.test(x.lang))||en[0]||null}}catch(e){voice=null}}
-function spPressed(on){const b=$("speak");if(b){b.setAttribute("aria-pressed",on?"true":"false");b.setAttribute("aria-label",T(on?"speakStop":"speak"))}}
-function stopSpeak(){spTok++;spIdx=-1;clearTimeout(autoT);try{SS&&SS.cancel()}catch(e){}spPressed(false)}
-function say(i){if(!SS||!CARDS[i])return;stopSpeak();if(!voice)pickVoice();
- const tok=++spTok,c=CARDS[i];spIdx=i;spAt=Date.now();
- const mk=s=>{const u=new SpeechSynthesisUtterance(s);u.lang=T("voice");if(voice)u.voice=voice;u.rate=.95;return u};
- const tx=ct(c);let ti=String(tx[0]).trim();if(!/[.!?…:]$/.test(ti))ti+=".";
- const end=()=>{if(tok===spTok){spIdx=-1;spPressed(false)}};
- try{const a=mk(ti),b=mk(tx[1]);a.onerror=e=>{if(!e||(e.error!=="interrupted"&&e.error!=="canceled"))end()};b.onend=end;b.onerror=end;
-  spPressed(true);SS.speak(a);SS.speak(b)}catch(e){end()}}
-function updHint(){const h=$("optVoiceHint");if(h)h.hidden=!(autoRead&&!spUnlocked)}
+// Ein Schalter in den Einstellungen für Ton und Vibration
 function setupCues(){
- try{["gps","gpsHome"].forEach(id=>{const b=$(id);b&&b.addEventListener("click",unlockAudio)})}catch(e){}
- const body=$("optsBody"),row=(id,k,on)=>{const l=document.createElement("label");l.className="opt tog";l.id=id;
-  l.innerHTML='<input type="checkbox" id="'+id+'In"'+(on?" checked":"")+'><span class="tg" aria-hidden="true"></span><span class="tl" data-t="'+k+'">'+T(k)+'</span>';body&&body.appendChild(l);return l.querySelector("input")};
- const s=row("optSound","sound",soundOn);
- s.onchange=()=>{soundOn=s.checked;optSet("roadtrip-ton",soundOn?"1":"0");if(soundOn){unlockAudio();chime()}};
- if(!SS)return;
- const sp=document.createElement("button");sp.type="button";sp.id="speak";sp.setAttribute("aria-pressed","false");sp.setAttribute("aria-label",T("speak"));sp.innerHTML=SVG(IC_SPK,2);
- sp.onclick=()=>{if(spIdx>=0){stopSpeak();return}spUnlocked=true;updHint();say(idx)};
- const mid=$("barMid");mid&&mid.appendChild(sp);
- const v=row("optVoice","auto",autoRead);
- const h=document.createElement("p");h.className="optHint";h.id="optVoiceHint";h.dataset.t="hint";h.textContent=T("hint");body&&body.appendChild(h);
- v.onchange=()=>{autoRead=v.checked;optSet("roadtrip-vorlesen",autoRead?"1":"0");updHint()};updHint();
- pickVoice();try{SS.addEventListener("voiceschanged",pickVoice)}catch(e){try{SS.onvoiceschanged=pickVoice}catch(e2){}}
- document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&spIdx>=0)stopSpeak()});
- // Manche Browser melden das Ende nie: Knopf zurücksetzen, wenn nichts mehr gesprochen wird
- setInterval(()=>{try{if(spIdx>=0&&Date.now()-spAt>3000&&!SS.speaking&&!SS.pending)stopSpeak()}catch(e){}},1500)}
+ try{["gps","gpsHome"].forEach(id=>{const b=$(id);b&&b.addEventListener("click",()=>{if(alertOn)unlockAudio()})})}catch(e){}
+ const body=$("optsBody"),l=document.createElement("label");l.className="opt tog";l.id="optSound";
+ l.innerHTML='<input type="checkbox" id="optSoundIn"'+(alertOn?" checked":"")+'><span class="tg" aria-hidden="true"></span><span class="tl" data-t="sound">'+T("sound")+'</span>';body&&body.appendChild(l);
+ const s=l.querySelector("input");s.onchange=()=>{alertOn=s.checked;optSet("roadtrip-ton",alertOn?"1":"0");if(alertOn){unlockAudio();chime()}};
+ // Ton geht erst nach einer Berührung. Fährt die Karte nach dem Laden von selbst mit, gibt die erste Berührung irgendwo den Ton frei.
+ ["pointerup","touchend","keydown"].forEach(t=>document.addEventListener(t,()=>{if(alertOn&&(!actx||actx.state!=="running"))unlockAudio()},{capture:true,passive:true}))}
 try{setupCues()}catch(e){}
 
 $("prev").onclick=()=>step(-1);$("next").onclick=()=>step(1);
-$("gps").onclick=()=>follow?(stop(),stat(null)):start();
+$("gps").onclick=()=>follow?(stop(),setWantF(false),stat(null)):start();
 $("gpsHome").onclick=start;
 $("go").onclick=()=>{delete document.body.dataset.fresh;show(saved()??0,true)};
-$("homeBtn").onclick=()=>{stop();document.body.dataset.fresh=1;document.body.classList.add("home");paint();window.scrollTo(0,0)};
+$("homeBtn").onclick=()=>{stop();paused=true;document.body.dataset.fresh=1;document.body.classList.add("home");paint();window.scrollTo(0,0)};
 // ---- Blättern mit Bewegung: Wischen folgt dem Finger, Knöpfe und Pfeiltasten schieben, GPS blendet über ----
 // Drei Bildebenen (ART.c = aktuelle Karte mit id="scene", ART.p/ART.n = vorige/nächste) und zwei Textbereiche (GH.p/GH.n)
 // werden im Leerlauf vorbereitet: Bild gemalt, Text eingepasst. Während der Bewegung werden nur noch transform/opacity
@@ -703,7 +687,7 @@ document.addEventListener("pointercancel",e=>release(e,true),{passive:true});
 // Nach dem Wischen keinen Klick auf einen Knopf unter dem Finger auslösen
 document.addEventListener("click",e=>{if(performance.now()-dragEnd<350){e.preventDefault();e.stopPropagation()}},true);
 document.addEventListener("keydown",e=>{if(document.body.classList.contains("home")||SH)return;if(e.key==="ArrowRight")step(1);if(e.key==="ArrowLeft")step(-1)});
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")paint();if(follow&&document.visibilityState==="visible"&&!lock)try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(l=>{lock=l}).catch(()=>{})}catch(e){}});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")paint()});
 
 // Etappenliste
 LEGS.forEach((L,i)=>{const b=document.createElement("button");
@@ -752,7 +736,7 @@ function texts(){const R=document.documentElement;R.lang=LANG;document.title=T("
  $("gpsT").textContent=T(follow?"riding":"where");legList()}
 // Sprache wechseln: alles an Ort und Stelle neu schreiben, ohne neu zu laden. Bilder bleiben unberührt.
 function setLang(v){if(v!=="de"&&v!=="en")return;settle();LANG=v;try{localStorage.setItem("roadtrip-sprache",v)}catch(e){}
- texts();stopSpeak();voice=null;try{SS&&pickVoice()}catch(e){}
+ texts();
  fill($("pane"),idx);if(statF)stat(statF);
  const n=$("notice");if(n){delete n.dataset.k;quiet++;notice();quiet--}
  GH.p._sig=GH.n._sig="";fit()}
@@ -764,7 +748,14 @@ if(saved()===null){document.body.classList.add("home");document.body.dataset.fre
 else{show(saved());}
 setInterval(paint,600000);
 function quietPos(){try{navigator.permissions&&navigator.permissions.query({name:"geolocation"}).then(r=>{if(r.state==="granted")navigator.geolocation.getCurrentPosition(p=>{setPos(p.coords.latitude,p.coords.longitude);paint()},()=>{},{maximumAge:6e5,timeout:2e4})}).catch(()=>{})}catch(e){}}
-quietPos();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")quietPos()});
-try{if(location.protocol==="https:"&&"serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
+quietPos();resume();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){quietPos();resume()}});
+// Ohne Netz: Service Worker (https, zum Testen auch localhost). Die Zeile „gespeichert“ erscheint erst, wenn ein Service Worker aktiv ist
+// und die Seite tatsächlich im Cache liegt; dann auch um dauerhaften Speicher bitten (der Browser darf ablehnen).
+try{const h=location.hostname;if((location.protocol==="https:"||h==="localhost"||h==="127.0.0.1")&&"serviceWorker" in navigator&&window.caches){
+ navigator.serviceWorker.register("sw.js").catch(()=>{});
+ navigator.serviceWorker.ready.then(r=>r.active?caches.keys():[])
+  .then(k=>Promise.all(k.filter(n=>n.indexOf("roadtrip-")===0).map(n=>caches.open(n).then(c=>c.match("index.html")))))
+  .then(rs=>{if(!rs.some(r=>r&&r.ok))return;["readyHome","optReady"].forEach(id=>{const e=$(id);if(e)e.hidden=false});
+   try{const S=navigator.storage;S&&S.persist&&S.persisted().then(p=>p||S.persist()).catch(()=>{})}catch(e){}}).catch(()=>{})}}catch(e){}
 </script>
 </body></html>

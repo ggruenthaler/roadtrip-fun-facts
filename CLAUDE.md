@@ -37,27 +37,33 @@ Categories: `b` Geschäft & Geld, `k` Köpfe, `o` Orte, `a` Land & Leute, `g` Go
 
 ## How it is built
 
-The repo root is what GitHub Pages serves: `index.html` (everything in one file, ~390 KB, font embedded), `sw.js` (network-first cache for offline), `icon.png`, `README.md`.
+The repo root is what GitHub Pages serves (under `/roadtrip-fun-facts/`, so every URL is relative): `index.html` (everything in one file, ~610 KB, font embedded), `sw.js` and `manifest.webmanifest` (both generated), `icon.png` (180, apple-touch-icon), `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `README.md`.
 
 **Never edit `index.html` by hand. It is generated.**
 
 ```
 src/template.html   CSS + HTML + JS, with placeholders /*CARDS*/ /*LEGS*/ /*FONT*/ /*CAT*/ /*N*/
-src/build.py        merges cards, places unpinned ones, fills the template → ../index.html, ../sw.js
+src/build.py        merges cards, places unpinned ones, fills the template → ../index.html, ../sw.js, ../manifest.webmanifest
 src/cards/*.txt     one card per line:  km|category|Titel|Text|Title|Text     ("L<n>" opens leg n)
                     German title/text, then English; without the last two fields English falls back to German
                     km = integer from leg start, or "~" = put me in the biggest gap of this leg
 src/caveat.woff2    embedded font (SIL OFL)
-src/tests/          shot.py (smoke + screenshots), swipetest.py (gestures, fit, frame times), langtest.py (language toggle), sheettest.py (bottom sheets)
+src/icon.svg        source of icon.png / icon-192 / icon-512 (round, transparent corners)
+src/icon-maskable.svg  full-bleed variant with safe-zone padding → icon-maskable-512.png
+                    (rendered once with: rsvg-convert -w 512 -h 512 src/icon-maskable.svg -o icon-maskable-512.png)
+src/tests/          shot.py (smoke + screenshots), swipetest.py (gestures, fit, frame times), langtest.py (language toggle), sheettest.py (bottom sheets),
+                    offlinetest.py (service worker, offline, updates, slow network; local server under /roadtrip-fun-facts/)
 ```
 
-Build: `python3 src/build.py` (prints card count and, per leg, count / biggest gap / average spacing; lists duplicate titles and longest texts per language, and the number of cards without English). Tests need Playwright with Chromium: `python3 src/tests/shot.py` must print `errors []`; `swipetest.py`, `langtest.py` and `sheettest.py` must print `FAILS []`.
+Build: `python3 src/build.py` (prints card count and, per leg, count / biggest gap / average spacing; lists duplicate titles and longest texts per language, and the number of cards without English). Tests need Playwright with Chromium: `python3 src/tests/shot.py` must print `errors []`; `swipetest.py`, `langtest.py`, `sheettest.py` and `offlinetest.py` must print `FAILS []`. Run them from a scratch directory: they write screenshots into the current directory.
 
 `build.py` also holds `LEGS` (date, km, waypoints `[name, lat, lon, km, englishName?]` — hand-placed, so along-route position can be off by a few km; the 5th element only where the English name differs) and `CAT` (category names, `de` and `en`).
 
 **Language:** every visible string lives in `TX` (`de` and `en`) in `src/template.html`; elements with `data-t` get their text from it. A new string needs both. Stored as `roadtrip-sprache`, default `en`. `setLang()` re-renders in place (texts, leg list, current card, notice pill, status line, neighbour panes, voice) and calls `fit()`; it never touches the pictures.
 
 **Sheets:** "Choose a leg" and "Settings" are quiet text links under the card; each opens a `<dialog class="sheet">` with `showModal()` as a bottom sheet (`openSheet` / `closeSheet`; `SH` = the open one). While open: page scroll locked (`html.lock`), swipes and arrow keys ignored, focus inside, returns to the link on close. Without `showModal` the content opens inline under the card as before. Opening/closing must not call `fit()` or repaint pictures — `sheettest.py` checks that.
+
+**Offline:** `sw.js` caches `index.html`, manifest and icons in `roadtrip-<hash>`, where the hash is the first 16 hex of SHA-256 of the built `index.html` (so every build changes `sw.js`). Cache-first: the page always opens from the cache at once and never waits on the network (weak signal used to hang the old network-first worker). Updates: the browser re-checks `sw.js` on each online navigation; a new one installs in the background (`cache:'reload'`, and only if the fetched `index.html` matches the hash, else the install fails and the old copy stays), then activates and deletes the other `roadtrip-*` caches. The open page is never reloaded; the new version shows on the next open. The page registers the worker on `https:`, `localhost` and `127.0.0.1` only; the quiet line `TX.ready` (`#readyHome` on the start screen, `#optReady` at the bottom of the settings sheet) is un-hidden only when a worker is active and a `roadtrip-*` cache really holds `index.html`; then it calls `navigator.storage.persist()`. On `file://` nothing of this runs. Not tested on real hardware: Android install/offline, anything on iPhone (home-screen web apps there have their own storage, separate from Safari).
 
 ## Things that are fragile — read before touching
 
@@ -72,7 +78,8 @@ Build: `python3 src/build.py` (prints card count and, per leg, count / biggest g
 ## Known open ends
 
 - Fact check across all 984 cards has been offered, not done.
-- UX items raised but not built: "ready for offline" confirmation; one sentence before the location prompt; dark page at night (only the header goes dark now); hint that an overnight stop has many cards; first-use swipe hint; favourites/search; battery note for the always-on screen; landscape.
+- GPS without signal: `watchPosition` has `timeout:60000` and any error stops following. A cold GPS fix without network (no A-GPS help) can take longer than 60 s; consider keeping the watch alive on timeout (code 3).
+- UX items raised but not built: one sentence before the location prompt; dark page at night (only the header goes dark now); hint that an overnight stop has many cards; first-use swipe hint; favourites/search; battery note for the always-on screen; landscape.
 - Untested on real hardware: iPhone/Safari entirely; chime loudness; German voices for read-aloud; real GPS arrival in a car. Tested by the owner: Chrome on Pixel 8a.
 - At 360×640 one card (longest text) still runs a line under the bar. The parents' phone models are unknown.
 - Route assumptions: Prince George → Fort St. John via Hudson's Hope (Highway 29), so Dawson Creek's "Mile 0" is not on the route; day 1 crosses the border at Sumas.

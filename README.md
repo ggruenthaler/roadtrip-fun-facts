@@ -12,8 +12,8 @@ Seattle → Kamloops → Prince George → Fort St. John → Fort Nelson → Mun
 
 ## So funktioniert es
 
-1. Seite einmal mit Internet öffnen. Danach läuft sie auch ohne Netz.
-2. Am besten über das Browser-Menü „Zum Home-Bildschirm“ hinzufügen. Dann liegt sie wie eine App auf dem Handy.
+1. Seite einmal mit Internet öffnen und ein paar Sekunden warten. Sobald auf der Startseite (und unten in den Einstellungen) „Auf diesem Handy gespeichert. Läuft auch ohne Netz.“ steht, liegt alles auf dem Handy: Karten, Bilder, Schrift, GPS-Zuordnung, Einstellungen. Fehlt die Zeile, ist noch nichts gespeichert; dann die Seite mit Internet noch einmal öffnen.
+2. Am besten über das Browser-Menü „Zum Startbildschirm hinzufügen“ (Android: auch „App installieren“) hinzufügen. Dann liegt sie wie eine App auf dem Handy und öffnet ohne Browserleiste. **iPhone:** Die Home-Bildschirm-Version hat einen eigenen Speicher, getrennt von Safari. Deshalb erst hinzufügen, dann einmal vom Home-Bildschirm aus mit Internet öffnen und auf die Zeile warten.
 3. Mit **zurück** und **weiter** blättert man in Fahrtrichtung durch die Strecke.
 4. **Wo sind wir?** bestimmt den Standort per GPS, springt zur passenden Karte und fährt dann mit: Sobald die nächste Karte erreicht ist, wechselt die Anzeige von selbst. Wer von Hand blättert, pausiert das Mitfahren.
 5. Über **Etappe wählen** springt man direkt zu einem Reisetag. Die Liste und die **Einstellungen** öffnen sich als Blatt von unten; schließen mit ×, durch Tippen daneben oder mit Escape.
@@ -52,8 +52,9 @@ Jede Etappe hat ein eigenes Aquarell-Motiv, zum Beispiel die Hängebrücke über
 | Datei | Zweck |
 |---|---|
 | `index.html` | Die ganze Seite: Karten, Route, Bilder und Schrift in einer Datei |
-| `sw.js` | Hält die Seite für Strecken ohne Netz bereit |
-| `icon.png` | Symbol für den Home-Bildschirm |
+| `sw.js` | Hält die Seite für Strecken ohne Netz bereit (erzeugt) |
+| `manifest.webmanifest` | Name, Farben und Symbole für „Zum Startbildschirm“ (erzeugt) |
+| `icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` | Symbole für den Home-Bildschirm (iPhone, Android, Android rund zugeschnitten) |
 | `README.md` | Diese Beschreibung |
 | `src/` | Quellen: Vorlage, Karten, Schrift, Build-Skript und Tests. `index.html` wird daraus erzeugt |
 | `CLAUDE.md` | Kurzbeschreibung des Projekts für die Arbeit mit Claude |
@@ -63,7 +64,10 @@ Jede Etappe hat ein eigenes Aquarell-Motiv, zum Beispiel die Hängebrücke über
 - Eine einzelne statische HTML-Seite, gehostet über GitHub Pages. Keine App, kein Konto, keine Werbung.
 - Die Seite lädt nichts von fremden Servern. Die Schrift (Caveat, SIL Open Font License) ist eingebettet.
 - Der Standort wird nur im Browser verarbeitet und nirgendwohin gesendet. Gespeichert werden lokal auf dem Gerät die zuletzt gelesene Karte, der letzte Standort und die Einstellungen.
-- GPS braucht HTTPS und die Erlaubnis zur Ortung. Es funktioniert auch ohne Mobilfunknetz.
+- GPS braucht HTTPS und die Erlaubnis zur Ortung. Es funktioniert auch ohne Mobilfunknetz; nichts im Ortungsweg lädt etwas aus dem Netz. Ohne Netz kann die erste Ortung länger dauern als gewohnt.
+- **Ohne Netz:** Beim ersten Besuch legt `sw.js` (ein Service Worker) Seite, Symbole und Manifest im Speicher des Browsers ab. Danach öffnet die Seite immer sofort aus diesem Speicher, auch bei einem Balken Empfang, und wartet nie auf das Netz. Die Zeile „gespeichert“ erscheint erst, wenn das wirklich geprüft ist.
+- **Neue Fassung:** Nach `python3 src/build.py` und Hochladen ändert sich `sw.js` (es enthält eine Prüfsumme der Seite). Beim nächsten Öffnen mit Netz lädt das Handy die neue Fassung im Hintergrund vollständig, löscht danach die alte und zeigt die neue beim übernächsten Öffnen. Eine offene Seite wird nie mitten im Lesen ausgetauscht.
+- **Grenzen:** Browser dürfen gespeicherte Seiten löschen. Die Seite bittet darum, den Speicher dauerhaft zu behalten; der Browser darf ablehnen. Chrome auf Android löscht nur bei knappem Speicherplatz. Safari auf dem iPhone löscht die Daten einer Seite, die sieben Tage lang in Safari nicht benutzt wurde; für die Version auf dem Home-Bildschirm gilt das nicht. Deshalb auf dem iPhone unbedingt den Home-Bildschirm nutzen und die Seite vor der Abfahrt noch einmal mit Internet öffnen. Auf echten iPhones ist das alles noch nicht getestet.
 - Die Route ist aus groben Wegpunkten gebaut. Die Kilometerangabe kann deshalb um einige Kilometer abweichen.
 - Auf Strecken, die mehrfach befahren werden (zum Beispiel Whitehorse–Jake’s Corner), entscheidet während der Reise das Datum, welche Etappe gemeint ist.
 
@@ -83,7 +87,7 @@ Danach neu bauen:
 python3 src/build.py
 ```
 
-Das schreibt `index.html` und `sw.js` neu und meldet unter anderem, wie viele Karten noch keine englische Fassung haben. `index.html` nicht von Hand bearbeiten. Die Etappen mit Datum, Länge und Wegpunkten stehen in `src/build.py` in der Liste `LEGS`.
+Das schreibt `index.html`, `sw.js` und `manifest.webmanifest` neu und meldet unter anderem, wie viele Karten noch keine englische Fassung haben. `index.html` nicht von Hand bearbeiten. Die Etappen mit Datum, Länge und Wegpunkten stehen in `src/build.py` in der Liste `LEGS`.
 
 ---
 
