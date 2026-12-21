@@ -8,9 +8,24 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#FAF8F2">
+<meta name="color-scheme" content="light">
 <style>
 @font-face{font-family:Caveat;src:url(data:font/woff2;base64,/*FONT*/) format("woff2");font-weight:400 700;font-display:swap}
-:root{--ink:#22313A;--soft:#586A74;--paper:#FAF8F2;--wash:#CFE4EA;--acc:#2F6F84}
+:root{--ink:#22313A;--soft:#586A74;--paper:#FAF8F2;--wash:#CFE4EA;--acc:#2F6F84;
+ --paper0:#FAF8F200;--sheet:#FAF8F2;--edge:#22313A;--btn:#ffffffb3;--btn2:#fffffff0;--rule:#22313a22;--catInk:#1F4E5C;--sel:#22313A;--selInk:#FAF8F2;--pinBg:#2F6F84;--pinInk:#FAF8F2;--shade:#22313a2e;color-scheme:light}
+/* Dunkle Darstellung (nachts, oder fest eingestellt): nur Farben, nie Schrift oder Größen, damit fit() gleich rechnet. Umschalten = Klasse „dark“ an <html> */
+html.dark{--ink:#E8E1D0;--soft:#B7BCB6;--paper:#1B2130;--acc:#93C7D5;
+ --paper0:#1B213000;--sheet:#222A39;--edge:#C9C1AE;--btn:#ffffff0d;--btn2:#2A3242;--rule:#e8e1d026;--catInk:#E8E1D0;--sel:#C9C0AC;--selInk:#1B2130;--pinBg:#82B6C6;--pinInk:#1B2130;--shade:#00000073;color-scheme:dark}
+/* Beim Wechsel blenden die Farben sanft über (registrierte Farbvariablen lassen sich überblenden; ältere Browser schalten einfach um) */
+@property --ink{syntax:"<color>";inherits:true;initial-value:#22313A}@property --soft{syntax:"<color>";inherits:true;initial-value:#586A74}
+@property --paper{syntax:"<color>";inherits:true;initial-value:#FAF8F2}@property --paper0{syntax:"<color>";inherits:true;initial-value:#FAF8F200}
+@property --acc{syntax:"<color>";inherits:true;initial-value:#2F6F84}@property --sheet{syntax:"<color>";inherits:true;initial-value:#FAF8F2}
+@property --edge{syntax:"<color>";inherits:true;initial-value:#22313A}@property --btn{syntax:"<color>";inherits:true;initial-value:#ffffffb3}
+@property --btn2{syntax:"<color>";inherits:true;initial-value:#fffffff0}@property --catInk{syntax:"<color>";inherits:true;initial-value:#1F4E5C}
+@property --sel{syntax:"<color>";inherits:true;initial-value:#22313A}@property --selInk{syntax:"<color>";inherits:true;initial-value:#FAF8F2}
+@property --pinBg{syntax:"<color>";inherits:true;initial-value:#2F6F84}@property --pinInk{syntax:"<color>";inherits:true;initial-value:#FAF8F2}
+@property --rule{syntax:"<color>";inherits:true;initial-value:#22313a22}@property --shade{syntax:"<color>";inherits:true;initial-value:#22313a2e}
+html.fade{transition:--ink .7s ease,--soft .7s ease,--paper .7s ease,--paper0 .7s ease,--acc .7s ease,--sheet .7s ease,--edge .7s ease,--btn .7s ease,--btn2 .7s ease,--catInk .7s ease,--sel .7s ease,--selInk .7s ease,--pinBg .7s ease,--pinInk .7s ease,--rule .7s ease,--shade .7s ease}
 *{box-sizing:border-box}html,body{min-height:100%;margin:0}
 body{background:var(--paper);color:var(--ink);font-family:Caveat,"Segoe Print",cursive;display:flex;flex-direction:column;align-items:center;text-align:center;padding:14px 22px 40px;position:relative;overflow-x:clip}
 /* Waagerecht nie breiter als der Bildschirm, auch nicht, während Karten hinein- und hinausgleiten (sonst zoomt Chrome auf Android heraus) */
@@ -18,16 +33,24 @@ html{overflow-x:hidden}
 button{font:inherit;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
 path.l{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
+</style>
+<script>
+// Darstellung so früh wie möglich: „dunkel“ fest eingestellt gilt sofort. Automatisch entscheidet paint() nach dem Sonnenstand (theme()).
+try{if(localStorage.getItem("roadtrip-darstellung")==="dunkel"){document.documentElement.classList.add("dark");
+ document.querySelector('meta[name="theme-color"]').content="#1B2130";document.querySelector('meta[name="color-scheme"]').content="dark"}}catch(e){}
+</script></head><body>
 
 <style>
 /* Kopfbild: drei Ebenen (aktuelle Karte, vorige, nächste). Die Nachbarn liegen unsichtbar (Deckkraft 0) bereit und sind schon gemalt, wenn gewischt wird. */
-.art{position:absolute;left:0;top:0;width:100%;z-index:-2;pointer-events:none;opacity:0;will-change:transform,opacity}
+.art{position:absolute;left:0;top:0;width:100%;z-index:-2;pointer-events:none;opacity:0;will-change:transform,opacity;color:#22313A}
 .art.cur{opacity:1}.art.out{z-index:-1}
+/* Dunkle Darstellung bei Tag, Morgen oder Abend (fest eingestellt): das Bild behält seinen Papiergrund und läuft unten weich ins Dunkel aus */
+html.dark .art[data-ph]:not([data-ph="3"]){background:linear-gradient(#FAF8F2,#FAF8F2 calc(100% - 34px),#FAF8F200)}
 .art svg{display:block;width:100%;height:290px}
 h1{font-size:27px;margin:0;font-weight:700}
-h1 button{background:none;border:0;padding:0;font-weight:700}
-.night h1 button{color:var(--paper)}
+/* Der Titel steht auf dem Himmel des Bildes: seine Farbe richtet sich nach dem Bild (Nacht = hell), nicht nach der Darstellung */
+h1 button{background:none;border:0;padding:0;font-weight:700;color:#22313A}
+.night h1 button{color:#FAF8F2}
 </style>
 <div class="art cur"><svg id="scene" data-f="a" viewBox="0 0 390 290" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></div>
 <h1><button id="homeBtn" data-t="title">Roadtrip Cards</button></h1>
@@ -37,9 +60,9 @@ h1 button{background:none;border:0;padding:0;font-weight:700}
 .home #home{display:flex}.home #card{display:none}.home h1{visibility:hidden}
 #home .big{font-size:clamp(46px,17vw,92px);line-height:.92;font-weight:700;margin:0 0 1vh}
 #home .sub{font-size:clamp(21px,6.4vw,32px);color:var(--soft);margin:0 0 3vh;line-height:1.1}
-#home .go{font-size:clamp(30px,10.5vw,52px);font-weight:700;padding:.3vh 46px .8vh;border:3px solid var(--ink);border-radius:60px;background:#ffffffb3;margin-top:1.5vh}
+#home .go{font-size:clamp(30px,10.5vw,52px);font-weight:700;padding:.3vh 46px .8vh;border:3px solid var(--edge);border-radius:60px;background:var(--btn);margin-top:1.5vh}
 #home .gps{font-size:clamp(24px,7.5vw,32px);margin-top:2.5vh}
-.pin{display:inline-flex;align-items:center;gap:8px;font-weight:700;color:var(--paper);background:var(--acc);border:3px solid var(--acc);border-radius:30px;padding:1px 26px 4px}
+.pin{display:inline-flex;align-items:center;gap:8px;font-weight:700;color:var(--pinInk);background:var(--pinBg);border:3px solid var(--pinBg);border-radius:30px;padding:1px 26px 4px}
 .pin svg{width:.8em;height:.8em;flex:none}
 .pin.on{background:none;color:var(--acc)}
 #home .how{font-size:22px;color:var(--soft);max-width:320px;margin:3vh auto 0;line-height:1.15}
@@ -74,7 +97,7 @@ body:not(.home){touch-action:pan-y pinch-zoom}
 .leg{font-size:27px;font-weight:700;line-height:1.05;margin-bottom:2px}
 .strip{width:100%;max-width:340px;height:38px;overflow:visible;display:block;margin:0 auto}
 .where{font-size:21px;color:var(--soft);margin:-2px 0 10px}
-.cat{display:inline-block;font-size:22px;font-weight:700;color:#1F4E5C;background:var(--wash);border-radius:40px 28px 44px 30px/30px 44px 28px 40px;padding:1px 18px 3px;transform:rotate(-1.5deg)}
+.cat{display:inline-block;font-size:22px;font-weight:700;color:var(--catInk);background:var(--wash);border-radius:40px 28px 44px 30px/30px 44px 28px 40px;padding:1px 18px 3px;transform:rotate(-1.5deg)}
 h2{font-size:40px;line-height:1;margin:8px 0 8px;font-weight:700}
 /* Fließtext; Größe und Schrift aus den Einstellungen, fit() verkleinert bei Bedarf */
 :root{--fs:26px}
@@ -87,9 +110,9 @@ html[data-schrift="druck"] .text{font-family:"Iowan Old Style","Palatino Linotyp
 @keyframes pop{from{transform:scale(.94);opacity:0}to{transform:none;opacity:1}}
 /* Blätterleiste: fest am unteren Bildrand, Papiergrund mit weichem Übergang nach oben */
 body:not(.home){padding-bottom:calc(112px + env(safe-area-inset-bottom))}
-.nav{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-content:center;align-items:center;gap:10px;padding:16px max(14px,env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-right));background:linear-gradient(to bottom,#FAF8F200,var(--paper) 7px)}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-content:center;align-items:center;gap:10px;padding:16px max(14px,env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-right));background:linear-gradient(to bottom,var(--paper0),var(--paper) 7px)}
 .home .nav{display:none}
-.nav>button{flex:1 1 0;max-width:160px;min-width:0;min-height:48px;font-size:30px;font-weight:700;line-height:1;background:#ffffffb3;border:2.5px solid var(--ink);border-radius:30px;padding:2px 10px 5px;white-space:nowrap}
+.nav>button{flex:1 1 0;max-width:160px;min-width:0;min-height:48px;font-size:30px;font-weight:700;line-height:1;background:var(--btn);border:2.5px solid var(--edge);border-radius:30px;padding:2px 10px 5px;white-space:nowrap}
 .nav>button:disabled{opacity:.3}
 #gps{font-size:28px;margin-top:22px}
 #stat{font-size:22px;color:var(--soft);min-height:26px;margin:8px auto 0;max-width:340px;line-height:1.12}
@@ -100,13 +123,14 @@ body:not(.home){padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 .sheet:not([open]){display:none}
 .sheet{position:static;padding:0;margin:20px 0 0;width:100%;max-width:none;border:0;background:none;color:var(--ink);font-size:22px}
 .sheet.modal{position:fixed;inset:auto 0 0 0;margin:0 auto;width:100%;max-width:440px;max-height:85vh;max-height:85dvh;display:flex;flex-direction:column;overflow:hidden;
- background:var(--paper);border:2.5px solid var(--ink);border-bottom:0;border-radius:30px 36px 0 0/28px 34px 0 0;box-shadow:0 -8px 28px #22313a2e}
+ background:var(--sheet);border:2.5px solid var(--edge);border-bottom:0;border-radius:30px 36px 0 0/28px 34px 0 0;box-shadow:0 -8px 28px var(--shade)}
 .sheet.modal:not([open]){display:none}
 .sheet::backdrop{background:#22313a73}
+html.dark .sheet::backdrop{background:#080b12b3}
 .sheetTop{display:flex;align-items:center;gap:8px;padding:10px 10px 2px}
 .sheetTop::before{content:"";width:48px;flex:none}
 .sheetTop h3{flex:1;margin:0;font-size:27px;font-weight:700;line-height:1.05}
-.sheetX{display:flex;align-items:center;justify-content:center;flex:none;width:48px;height:48px;padding:0;border:2.5px solid var(--ink);border-radius:50%;background:#fffffff0}
+.sheetX{display:flex;align-items:center;justify-content:center;flex:none;width:48px;height:48px;padding:0;border:2.5px solid var(--edge);border-radius:50%;background:var(--btn2)}
 .sheetX svg{width:24px;height:24px}
 .sheet:not(.modal) .sheetTop{display:none}
 .sheetBody{position:relative}
@@ -126,24 +150,28 @@ html.lock{overflow:hidden}html.gutter{scrollbar-gutter:stable}
 .opt{display:flex;flex-direction:column;align-items:stretch;gap:6px}
 .opt>span{font-size:22px;color:var(--soft)}
 .opt .seg{display:flex;gap:6px}
-.opt .seg button{flex:1 1 0;min-height:48px;font-size:22px;font-weight:700;line-height:1.05;background:#ffffffb3;border:2px solid var(--ink);border-radius:24px;padding:2px 6px 5px}
-.opt .seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.opt .seg button{flex:1 1 0;min-height:48px;font-size:22px;font-weight:700;line-height:1.05;background:var(--btn);border:2px solid var(--edge);border-radius:24px;padding:2px 6px 5px}
+.opt .seg button[aria-pressed="true"]{background:var(--sel);border-color:var(--sel);color:var(--selInk)}
+/* Darstellung: „Automatisch“ über die ganze Breite, darunter „Hell“ und „Dunkel“ */
+.opt .seg.wrap{flex-wrap:wrap}.opt .seg.wrap>button:first-child{flex-basis:100%}
 .opt .serif{font-family:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;font-size:17px;font-weight:400}
 #legs{display:flex;flex-direction:column;gap:6px;margin-top:10px}
-#legs button{background:none;border:0;border-bottom:2px solid #22313a22;font-size:23px;padding:3px 0 5px;line-height:1.05}
-#legs button.cur{font-weight:700;border-bottom-color:var(--ink)}
+#legs button{background:none;border:0;border-bottom:2px solid var(--rule);font-size:23px;padding:3px 0 5px;line-height:1.05}
+#legs button.cur{font-weight:700;border-bottom-color:var(--edge)}
 #legs small{color:var(--soft);font-size:19px}
 /* ---- Hinweise (verpasste Karten, zurück zum Standort), Vorlese-Knopf, Schalter für Ton und Vorlesen ---- */
 .notice{display:flex;justify-content:center;margin:6px 0 12px}
 .notice:empty{display:none}
 .notice .pillRow{display:inline-flex;gap:8px;align-items:center;max-width:100%}
-.notice .pill{display:inline-flex;align-items:center;gap:8px;min-height:48px;font-size:23px;font-weight:700;line-height:1.05;color:var(--ink);background:var(--wash);border:2.5px solid var(--ink);border-radius:28px 34px 30px 36px/34px 28px 36px 30px;padding:2px 18px 5px 14px;text-align:left}
-.notice .back{color:var(--acc);background:#fffffff0;border-color:var(--acc)}
+.notice .pill{display:inline-flex;align-items:center;gap:8px;min-height:48px;font-size:23px;font-weight:700;line-height:1.05;color:var(--ink);background:var(--wash);border:2.5px solid var(--edge);border-radius:28px 34px 30px 36px/34px 28px 36px 30px;padding:2px 18px 5px 14px;text-align:left}
+.notice .back{color:var(--acc);background:var(--btn2);border-color:var(--acc)}
 .notice .pill svg{width:24px;height:24px;flex:none}
-.notice .pillX{width:48px;padding:0;justify-content:center;background:#fffffff0;border-radius:50%}
+.notice .pillX{width:48px;padding:0;justify-content:center;background:var(--btn2);border-radius:50%}
+/* Nachts: Rubrik und Hinweis behalten den Farbton der Karte, nur tief gedämpft */
+html.dark .cat,html.dark .notice .pill:not(.back):not(.pillX){background:#343C4A;background:color-mix(in srgb,var(--wash) 17%,var(--paper))}
 #optsBody .opt.tog{flex-direction:row;align-items:center;gap:12px;min-height:48px;cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent}
 #optsBody .opt.tog input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
-#optsBody .opt.tog .tg{flex:none;width:56px;height:32px;border:2.5px solid var(--ink);border-radius:20px 18px 20px 17px;background:#fffffff0;position:relative;transition:background .15s}
+#optsBody .opt.tog .tg{flex:none;width:56px;height:32px;border:2.5px solid var(--edge);border-radius:20px 18px 20px 17px;background:var(--btn2);position:relative;transition:background .15s}
 #optsBody .opt.tog .tg::after{content:"";position:absolute;left:4px;top:4px;width:19px;height:19px;border-radius:50%;background:var(--ink);transition:transform .15s}
 #optsBody .opt.tog input:checked+.tg{background:var(--acc);border-color:var(--acc)}
 #optsBody .opt.tog input:checked+.tg::after{background:var(--paper);transform:translateX(23px)}
@@ -173,6 +201,7 @@ html.lock{overflow:hidden}html.gutter{scrollbar-gutter:stable}
     <div class="opt" id="optLang"><span id="optLangL">Sprache · Language</span><div class="seg" role="group" aria-labelledby="optLangL"><button data-sprache="en" lang="en">English</button><button data-sprache="de" lang="de">Deutsch</button></div></div>
     <div class="opt" id="optTextSize"><span id="optTextSizeL" data-t="size">Text size</span><div class="seg" role="group" aria-labelledby="optTextSizeL"><button data-groesse="normal" data-t="sNormal">normal</button><button data-groesse="gross" data-t="sGross">large</button><button data-groesse="sehrgross" data-t="sSehr">very large</button></div></div>
     <div class="opt" id="optTextFont"><span id="optTextFontL" data-t="font">Font</span><div class="seg" role="group" aria-labelledby="optTextFontL"><button data-schrift="hand" data-t="hand">Handwriting</button><button data-schrift="druck" class="serif" data-t="druck">Print</button></div></div>
+    <div class="opt" id="optLook"><span id="optLookL" data-t="look">Appearance</span><div class="seg wrap" role="group" aria-labelledby="optLookL"><button data-darstellung="auto" data-t="lAuto">Automatic (dark at night)</button><button data-darstellung="hell" data-t="lLight">Light</button><button data-darstellung="dunkel" data-t="lDark">Dark</button></div></div>
   </div><p id="optReady" data-t="ready" hidden>Saved on this phone. Works without signal.</p></div></dialog>
 </div>
 <script>
@@ -240,6 +269,7 @@ const TX={
   off:(d,L)=>"Ihr seid gerade etwa "+d+" km von der Route entfernt. Die nächstgelegene Stelle liegt auf der Etappe "+L.a+" → "+L.b+".",
   at:(km,w)=>"Ihr seid bei km "+km+" ("+w+").",last:" Das war die letzte Karte dieser Etappe.",nextIn:n=>" Nächste Karte in "+n+" km.",
   jump:"Etappe wählen",opts:"Einstellungen",ready:"Auf diesem Handy gespeichert. Läuft auch ohne Netz.",size:"Schriftgröße",sNormal:"normal",sGross:"groß",sSehr:"sehr groß",font:"Schrift",hand:"Handschrift",druck:"Druckschrift",
+  look:"Darstellung",lAuto:"Automatisch (nachts dunkel)",lLight:"Hell",lDark:"Dunkel",
   sound:"Ton und Vibration bei neuer Karte",still:"Suche weiter nach eurem Standort …",
   back:"Zurück zum Standort",missed:m=>m+(m===1?" Karte":" Karten")+" verpasst · ansehen",missX:"Hinweis auf verpasste Karten ausblenden",close:"Schließen",
   mon:["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"],date:(d,m)=>d+". "+TX.de.mon[m],
@@ -252,6 +282,7 @@ const TX={
   off:(d,L)=>"You are about "+d+" km from the route right now. The nearest point is on the leg "+L.a+" → "+L.b+".",
   at:(km,w)=>"You are at km "+km+" ("+w+").",last:" That was the last card of this leg.",nextIn:n=>" Next card in "+n+" km.",
   jump:"Choose a leg",opts:"Settings",ready:"Saved on this phone. Works without signal.",size:"Text size",sNormal:"normal",sGross:"large",sSehr:"very large",font:"Font",hand:"Handwriting",druck:"Print",
+  look:"Appearance",lAuto:"Automatic (dark at night)",lLight:"Light",lDark:"Dark",
   sound:"Sound and vibration for new cards",still:"Still looking for your position …",
   back:"Back to where you are",missed:m=>m+(m===1?" card":" cards")+" missed · view",missX:"Hide the missed-cards notice",close:"Close",
   mon:["January","February","March","April","May","June","July","August","September","October","November","December"],date:(d,m)=>d+" "+TX.en.mon[m],
@@ -418,9 +449,27 @@ function dayPhase(i){const now=new Date();let d,lat,lon;
 function artFor(i){const p=dayPhase(i<0?idx:i);return [i<0?0:CARDS[i][0]+1,p[0],p[1],i<0?0:i%7]}
 // Bild in eine Ebene schreiben, nur wenn es sich ändert (jedes Neuschreiben kostet einen teuren Filterdurchlauf).
 // Jede Ebene hat ihren eigenen Filternamen, damit sich die drei Bilder nicht gegenseitig den Filter wegnehmen.
-function setArt(S,a){const h=scene(a[0],a[1],a[2],a[3]);if(S._h===h)return 0;S._h=h;const f=S.dataset.f;
+function setArt(S,a){const h=scene(a[0],a[1],a[2],a[3]);if(S._h===h)return 0;S._h=h;const f=S.dataset.f;S.parentNode.dataset.ph=a[1];
  S.innerHTML=h.split('id="wc"').join('id="wc'+f+'"').split("url(#wc)").join("url(#wc"+f+")");return 1}
-function paint(){const home=document.body.classList.contains("home"),a=artFor(home?-1:idx);document.body.classList.toggle("night",a[1]===3);
+// ---- Darstellung: automatisch (dunkel, sobald das Kopfbild Nacht zeigt), hell oder dunkel; gemerkt als roadtrip-darstellung ----
+// Hängt an derselben Entscheidung wie das Nachtbild (PH 3: Sonne mehr als 6° unter dem Horizont) und wird bei jedem paint() neu geprüft.
+// Umschalten = Klasse „dark“ an <html>, die Farben kommen aus CSS-Variablen. Bilder, Schrift und Größen bleiben unberührt: kein fit(), kein Neumalen.
+let LOOK="auto",NIGHT=false,themed=false,themeT=0,fadeT=0;
+try{const v=localStorage.getItem("roadtrip-darstellung");if(v==="hell"||v==="dunkel")LOOK=v}catch(e){}
+function theme(){const R=document.documentElement,dk=LOOK==="dunkel"||(LOOK==="auto"&&NIGHT);clearTimeout(themeT);
+ if(themed&&R.classList.contains("dark")===dk)return;
+ // Nie mitten in einer Bewegung umfärben: kurz warten, bis die Karte liegt
+ if(themed&&document.body.classList.contains("swp")){themeT=setTimeout(theme,300);return}
+ // Beim Laden sofort, danach sanft überblenden
+ R.classList.toggle("fade",themed);R.classList.toggle("dark",dk);themed=true;
+ try{document.querySelector('meta[name="theme-color"]').content=dk?"#1B2130":"#FAF8F2";document.querySelector('meta[name="color-scheme"]').content=dk?"dark":"light"}catch(e){}
+ clearTimeout(fadeT);fadeT=setTimeout(()=>R.classList.remove("fade"),800)}
+function setLook(v,keep){if(v!=="hell"&&v!=="dunkel")v="auto";LOOK=v;
+ document.querySelectorAll("#optsBody button[data-darstellung]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.darstellung===v)));
+ if(keep){try{localStorage.setItem("roadtrip-darstellung",v)}catch(e){}theme()}}
+setLook(LOOK,false);
+document.querySelectorAll("#optsBody button[data-darstellung]").forEach(b=>b.addEventListener("click",()=>setLook(b.dataset.darstellung,true)));
+function paint(){const home=document.body.classList.contains("home"),a=artFor(home?-1:idx);NIGHT=a[1]===3;document.body.classList.toggle("night",NIGHT);theme();
  setArt($("scene"),a);if(typeof prepSoon==="function")prepSoon()}
 let idx=0, follow=false, watchId=null, here=null, lock=null;
 function save(){try{localStorage.setItem("roadtrip-karte",idx)}catch(e){}}
@@ -434,9 +483,9 @@ function near(leg,km){const p=LEGS[leg].p;let b=p[0];for(const q of p)if(Math.ab
 function strip(leg,km){const L=LEGS[leg],x=k=>14+312*k/L.km,y=k=>19+3*Math.sin(k/L.km*9);
  let d="M14 "+y(0).toFixed(1);for(let k=1;k<=40;k++){const kk=L.km*k/40;d+="L"+x(kk).toFixed(1)+" "+y(kk).toFixed(1)}
  let s='<path class="l" d="'+d+'" style="stroke-width:1.5;stroke-dasharray:1 7"/>';
- CARDS.forEach(c=>{if(c[0]===leg)s+='<circle cx="'+x(c[1]).toFixed(1)+'" cy="'+y(c[1]).toFixed(1)+'" r="2.2" fill="#22313A" opacity=".55"/>'});
- if(here&&here.leg===leg)s+='<circle cx="'+x(here.km).toFixed(1)+'" cy="'+y(here.km).toFixed(1)+'" r="11" fill="none" stroke="#2F6F84" stroke-width="1.6" stroke-dasharray="3 3"/>';
- s+='<circle cx="'+x(km).toFixed(1)+'" cy="'+y(km).toFixed(1)+'" r="6.5" fill="#2F6F84"/>';
+ CARDS.forEach(c=>{if(c[0]===leg)s+='<circle cx="'+x(c[1]).toFixed(1)+'" cy="'+y(c[1]).toFixed(1)+'" r="2.2" fill="currentColor" opacity=".55"/>'});
+ if(here&&here.leg===leg)s+='<circle cx="'+x(here.km).toFixed(1)+'" cy="'+y(here.km).toFixed(1)+'" r="11" fill="none" style="stroke:var(--acc)" stroke-width="1.6" stroke-dasharray="3 3"/>';
+ s+='<circle cx="'+x(km).toFixed(1)+'" cy="'+y(km).toFixed(1)+'" r="6.5" style="fill:var(--acc)"/>';
  return s}
 
 // Kartentext in einen Kartenbereich schreiben (sichtbare Karte oder vorbereiteter Nachbar)

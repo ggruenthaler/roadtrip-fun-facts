@@ -45,6 +45,7 @@ Jede Etappe hat ein eigenes Aquarell-Motiv, zum Beispiel die Hängebrücke über
 
 - **Tageszeit:** Das Motiv erscheint als Morgen, Tag, Abend oder Nacht mit Mond und Sternen, je nachdem, wie hoch die Sonne gerade steht. Berechnet wird das aus Uhrzeit, Datum und Standort des Handys.
 - **Ohne Standort:** Ist der Standort nicht bekannt, gelten Ort und Reisedatum der gerade angezeigten Karte, zusammen mit der Uhrzeit des Handys.
+- **Nachts dunkel:** Sobald das Bild Nacht zeigt, wird die ganze Seite dunkel mit heller Schrift, damit sie im dunklen Auto nicht blendet. Unter **Einstellungen → Darstellung** lässt sich statt „Automatisch (nachts dunkel)“ auch fest „Hell“ oder „Dunkel“ wählen; das Bild folgt weiter der Sonne.
 - **Mittsommer:** Im Norden wird es im Juni nicht richtig dunkel. Dort bleibt das Bild deshalb auch spät nachts beim Abend.
 - **Variation:** Berge, Wald, Wolken und Sonnenstand sehen bei jeder Karte etwas anders aus.
 
