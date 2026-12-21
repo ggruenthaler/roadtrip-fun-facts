@@ -67,7 +67,7 @@ async def main():
         await pg.tap('#optsBtn'); await pg.wait_for_timeout(400)
         await pg.tap('#optsBody button[data-sprache="de"]'); await pg.wait_for_timeout(500)
         de = await pg.evaluate("[SH&&SH.id,$('optsH').textContent,$('opts').querySelector('.sheetX').getAttribute('aria-label'),$('optTextSizeL').textContent,$('optSound').textContent,$('day').textContent,$('optsBtn').textContent]")
-        check(de[0] == 'opts' and de[1] == 'Einstellungen' and de[2] == 'Schließen' and de[3] == 'Schriftgröße' and de[4] == 'Ton bei neuer Karte' and de[5].startswith('Etappe ') and de[6] == 'Einstellungen',
+        check(de[0] == 'opts' and de[1] == 'Einstellungen' and de[2] == 'Schließen' and de[3] == 'Schriftgröße' and de[4] == 'Ton und Vibration bei neuer Karte' and de[5].startswith('Etappe ') and de[6] == 'Einstellungen',
               f'language switch inside the open sheet updates sheet and card behind: {de}')
         await pg.screenshot(path='sheet-settings-de.png')
         await pg.tap('#optsBody button[data-sprache="en"]'); await pg.wait_for_timeout(400)

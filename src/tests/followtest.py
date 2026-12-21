@@ -1,0 +1,157 @@
+import os
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+PAGE = 'file://' + os.path.join(ROOT, 'index.html')
+import asyncio, sys, re
+from playwright.async_api import async_playwright
+# Mitfahr-Test: Ton und Vibration (aus, bis eingeschaltet), Mitfahren bleibt nach Neuladen und beim Zurückkommen, Ortungsfehler,
+# kein Vorlesen mehr. Ortung, Erlaubnis, Ton, Vibration und Sichtbarkeit sind nachgebildet und werden gezählt.
+# Schreibt Bildschirmfotos follow-*.png ins aktuelle Verzeichnis. Aufruf: python3 src/tests/followtest.py [pfad/zu/index.html]
+PAGE = ('file://' + os.path.abspath(sys.argv[1])) if len(sys.argv) > 1 else PAGE
+
+# Nachbildung: navigator.geolocation (W.fix = neue Position an alle Beobachter, W.fail = Fehler), Erlaubnis aus localStorage.__perm,
+# Startposition aus localStorage.__pos, Vibration gezählt, Sichtbarkeit über window.__vis
+MOCK = """(()=>{const W={calls:0,watches:{},n:0,vib:0,cur:null};window.__geo=W;
+ try{const p=JSON.parse(localStorage.getItem('__pos')||'null');if(p)W.cur={coords:{latitude:p[0],longitude:p[1],accuracy:10},timestamp:Date.now()}}catch(e){}
+ const g={watchPosition(ok,err){W.calls++;const id=++W.n;W.watches[id]={ok,err};if(W.cur){const c=W.cur;setTimeout(()=>W.watches[id]&&W.watches[id].ok(c),60)}return id},
+  clearWatch(id){delete W.watches[id]},getCurrentPosition(ok){W.calls++;if(W.cur){const c=W.cur;setTimeout(()=>ok(c),60)}}};
+ W.fix=(la,lo)=>{W.cur={coords:{latitude:la,longitude:lo,accuracy:10},timestamp:Date.now()};Object.values(W.watches).forEach(w=>w.ok(W.cur))};
+ W.fail=c=>Object.values(W.watches).forEach(w=>w.err({code:c,message:''}));
+ Object.defineProperty(navigator,'geolocation',{value:g,configurable:true});
+ const perm={query:()=>Promise.resolve({state:localStorage.getItem('__perm')||'granted'})};
+ Object.defineProperty(navigator,'permissions',{value:perm,configurable:true});
+ navigator.vibrate=()=>{W.vib++;return true};
+ Object.defineProperty(document,'visibilityState',{get:()=>window.__vis||'visible',configurable:true});
+ Object.defineProperty(document,'hidden',{get:()=>(window.__vis||'visible')==='hidden',configurable:true});
+})()"""
+# Ton zählen (nach dem Laden, chime ist eine globale Funktion)
+SPY = "(()=>{if(!window.__chimeSpy){window.__ch=0;const c=chime;window.chime=function(){window.__ch++;return c()};window.__chimeSpy=1}return 1})()"
+S = "({follow,idx,home:document.body.classList.contains('home'),flag:localStorage.getItem('roadtrip-mitfahren'),stat:$('stat').textContent,gps:$('gpsT').textContent,notice:$('notice').textContent,ch:window.__ch||0,vib:__geo.vib,calls:__geo.calls,watches:Object.keys(__geo.watches).length,alert:$('optSoundIn').checked})"
+def at(la, lo): return f"(()=>{{const o=locate({la},{lo},new Date());return cardAt(o.leg,o.km)}})()"
+SIKANNI, BUCKING, PROPHET, TOAD, FNELSON = (57.24, -122.70), (57.38, -122.84), (58.10, -122.71), (58.85, -125.23), (58.81, -122.70)
+
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(args=['--no-sandbox'])
+        fails = []; errs = []
+        def check(c, msg):
+            print(('ok   ' if c else 'FAIL ') + msg)
+            if not c: fails.append(msg)
+        async def page(store, vw=412, vh=915):
+            ctx = await b.new_context(viewport={'width': vw, 'height': vh}, device_scale_factor=2, has_touch=True, is_mobile=True)
+            init = ''.join(f"localStorage.setItem({k!r},{v!r});" for k, v in store.items())
+            await ctx.add_init_script(f"if(!sessionStorage.x){{sessionStorage.x=1;localStorage.clear();{init}}}")
+            await ctx.add_init_script(MOCK)
+            pg = await ctx.new_page()
+            pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
+            await pg.goto(PAGE); await pg.wait_for_timeout(700); await pg.evaluate(SPY)
+            return ctx, pg
+        async def reload(pg):
+            await pg.reload(); await pg.wait_for_timeout(900); await pg.evaluate(SPY)
+        async def st(pg): return await pg.evaluate(S)
+        async def fix(pg, pos, ms=900):
+            await pg.evaluate(f"__geo.fix({pos[0]},{pos[1]})"); await pg.wait_for_timeout(ms)
+        async def visibility(pg, v):
+            await pg.evaluate(f"window.__vis='{v}';document.dispatchEvent(new Event('visibilitychange'))"); await pg.wait_for_timeout(100)
+
+        # --- Kein Vorlesen mehr ---
+        html = open(PAGE[7:], encoding='utf8').read()
+        left = sorted(set(re.findall(r'speechSynthesis|SpeechSynthesis|getVoices|id="speak"|optVoice|roadtrip-vorlesen|barMid', html)))
+        check(not left, f'no read-aloud code left in the built page: {left}')
+
+        # --- 1. Frisches Profil: Ton und Vibration aus; Ankunft per GPS wechselt die Karte still ---
+        ctx, pg = await page({'roadtrip-karte': '200'})
+        s0 = await st(pg)
+        check(not s0['alert'] and not s0['follow'] and s0['watches'] == 0 and s0['flag'] is None, f'fresh profile: alerts off, not following, no watch {s0["alert"], s0["follow"], s0["watches"]}')
+        await pg.click('#gps'); await fix(pg, SIKANNI)
+        s1 = await st(pg); want = await pg.evaluate(at(*SIKANNI))
+        check(s1['follow'] and s1['idx'] == want and s1['flag'] == '1', f'tap "Where are we?": following, flag stored, first fix jumps to card {s1["idx"]} (want {want})')
+        await fix(pg, BUCKING); s2 = await st(pg); want = await pg.evaluate(at(*BUCKING))
+        check(s2['idx'] == want and s2['idx'] != s1['idx'] and s2['ch'] == 0 and s2['vib'] == 0, f'alerts off: arrival switches to card {s2["idx"]} silently (chime {s2["ch"]}, vibrate {s2["vib"]})')
+        # Bildschirmfotos: Karte mit Leiste, beide Sprachen
+        await pg.evaluate("window.scrollTo(0,0)"); await pg.wait_for_timeout(200)
+        await pg.screenshot(path='follow-card-en.png')
+        await pg.evaluate("setLang('de')"); await pg.wait_for_timeout(500); await pg.screenshot(path='follow-card-de.png')
+        bar = await pg.evaluate("(()=>{const b=$('bar'),p=$('prev').getBoundingClientRect(),n=$('next').getBoundingClientRect();return [b.children.length,Math.round(p.width),Math.round(n.width),Math.round(n.left-p.right)]})()")
+        check(bar[0] == 2 and bar[1] == bar[2] and bar[3] == 10, f'bottom bar: just the two buttons, equal width, 10px apart {bar}')
+        await pg.evaluate("setLang('en')"); await pg.wait_for_timeout(300)
+
+        # --- 2. Ton an: Ankunft mit Ton und Vibration, die erste Ortung nach dem Antippen still ---
+        await pg.click('#optsBtn'); await pg.wait_for_timeout(450)
+        await pg.screenshot(path='follow-settings-en.png')
+        await pg.click('#optsBody button[data-sprache="de"]'); await pg.wait_for_timeout(400); await pg.screenshot(path='follow-settings-de.png')
+        lbl = await pg.evaluate("$('optSound').textContent")
+        await pg.click('#optsBody button[data-sprache="en"]'); await pg.wait_for_timeout(300)
+        await pg.click('#optSound'); await pg.wait_for_timeout(200)
+        t = await st(pg)
+        check(t['alert'] and t['ch'] == 1 and await pg.evaluate("localStorage.getItem('roadtrip-ton')") == '1' and lbl == 'Ton und Vibration bei neuer Karte',
+              f'switching alerts on plays the chime once and is stored (chime {t["ch"]}); German label {lbl!r}')
+        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(400)
+        await pg.click('#gps'); await pg.wait_for_timeout(200)          # aus
+        check(await pg.evaluate("localStorage.getItem('roadtrip-mitfahren')") is None, 'tapping the active button off clears the flag')
+        await pg.evaluate("__ch=0;__geo.vib=0")
+        await pg.click('#gps'); await fix(pg, BUCKING)
+        a = await st(pg)
+        await fix(pg, PROPHET); c = await st(pg); want = await pg.evaluate(at(*PROPHET))
+        check(a['ch'] == 0 and a['vib'] == 0 and c['idx'] == want and c['ch'] == 1 and c['vib'] == 1, f'alerts on: first fix silent ({a["ch"]},{a["vib"]}), arrival at card {c["idx"]} chimes and vibrates ({c["ch"]},{c["vib"]})')
+
+        # --- 3. Neuladen mit erteilter Erlaubnis: Kartenansicht, mitfahren, nächste Karte, still ---
+        await pg.evaluate(f"localStorage.setItem('__pos',JSON.stringify([{TOAD[0]},{TOAD[1]}]))")
+        await reload(pg); r = await st(pg); want = await pg.evaluate(at(*TOAD))
+        check(not r['home'] and r['follow'] and r['idx'] == want and r['ch'] == 0 and r['vib'] == 0 and r['gps'] == 'riding along …',
+              f'reload with permission granted: card screen, following, closest card {r["idx"]} (want {want}), silent, button {r["gps"]!r}')
+        # --- 4. Neuladen ohne erteilte Erlaubnis: keine Ortung, keine Nachfrage, Merker bleibt ---
+        await pg.evaluate("localStorage.setItem('__perm','prompt')")
+        await reload(pg); await pg.wait_for_timeout(600); r = await st(pg)
+        check(not r['follow'] and r['calls'] == 0 and r['flag'] == '1' and r['gps'] == 'Where are we?' and not r['home'],
+              f'reload without granted permission: no geolocation call ({r["calls"]}), not following, flag kept {r["flag"]}, card screen {not r["home"]}')
+        await pg.evaluate("localStorage.setItem('__perm','granted')")
+
+        # --- 5. Von Hand blättern pausiert, Neuladen fährt wieder mit ---
+        await reload(pg); r0 = await st(pg)
+        await pg.click('#next'); await pg.wait_for_timeout(600); r1 = await st(pg)
+        check(r0['follow'] and not r1['follow'] and r1['flag'] == '1' and r1['idx'] == r0['idx'] + 1 and 'paused' in r1['stat'], f'flip by hand: following paused, flag kept: {r1["stat"]!r}')
+        # verdeckt und wieder sichtbar: bleibt, wo der Leser ist
+        await visibility(pg, 'hidden'); await visibility(pg, 'visible'); await pg.wait_for_timeout(700); r2 = await st(pg)
+        check(not r2['follow'] and r2['idx'] == r1['idx'], f'paused by hand, page hidden and shown: reader stays on card {r2["idx"]}')
+        await reload(pg); r3 = await st(pg); want = await pg.evaluate(at(*TOAD))
+        check(r3['follow'] and r3['idx'] == want, f'after the pause, reload resumes following at the closest card {r3["idx"]} (want {want})')
+
+        # --- 6. Seite verdeckt, Beobachtung vom Browser beendet, weitergefahren; wieder sichtbar: still zur nächsten Karte, kein großer Hinweis ---
+        await pg.evaluate("__ch=0;__geo.vib=0")
+        await visibility(pg, 'hidden')
+        await pg.evaluate(f"__geo.watches={{}};__geo.cur={{coords:{{latitude:{FNELSON[0]},longitude:{FNELSON[1]},accuracy:10}},timestamp:Date.now()}}")
+        n0 = await pg.evaluate("__geo.calls")
+        await visibility(pg, 'visible'); await pg.wait_for_timeout(900)
+        v = await st(pg); want = await pg.evaluate(at(*FNELSON))
+        check(v['follow'] and v['calls'] > n0 and v['watches'] == 1 and v['idx'] == want and v['ch'] == 0 and v['vib'] == 0 and v['notice'] == '',
+              f'back to the page: watch restarted, jumped to closest card {v["idx"]} (want {want}) silently, no missed pill {v["notice"]!r}')
+        await fix(pg, PROPHET); await fix(pg, (58.70, -123.40)); v2 = await st(pg)
+        check(v2['ch'] >= 1, f'after the resume, the next arrival alerts again (chime {v2["ch"]})')
+
+        # --- 7. Ortungsfehler: Zeitüberschreitung und „nicht verfügbar“ suchen weiter, „nicht erlaubt“ beendet ---
+        for code in (3, 2):
+            await pg.evaluate(f"__geo.fail({code})"); await pg.wait_for_timeout(200); e = await st(pg)
+            check(e['follow'] and e['flag'] == '1' and e['stat'] == 'Still looking for your position …' and e['gps'] == 'riding along …',
+                  f'error code {code}: still following, flag kept, calm status {e["stat"]!r}')
+        await pg.evaluate("setLang('de')"); await pg.wait_for_timeout(300); e = await st(pg)
+        check(e['stat'] == 'Suche weiter nach eurem Standort …' and e['gps'] == 'fährt mit …', f'German: {e["stat"]!r} / {e["gps"]!r}')
+        await pg.wait_for_timeout(5300); e = await st(pg)
+        check(e['follow'] and e['watches'] == 1, f'the watch is restarted after an error and keeps running ({e["watches"]} watch)')
+        await fix(pg, FNELSON); e = await st(pg)
+        check(e['stat'].startswith('Ihr seid bei km'), f'a fix after the errors updates the status again: {e["stat"]!r}')
+        await pg.evaluate("__geo.fail(1)"); await pg.wait_for_timeout(200); e = await st(pg)
+        check(not e['follow'] and e['flag'] is None and 'nicht freigegeben' in e['stat'] and e['gps'] == 'Wo sind wir?', f'permission denied: stops, flag cleared, {e["stat"]!r}')
+        await reload(pg); e = await st(pg)
+        check(not e['follow'] and e['watches'] == 0, 'after denial a reload does not follow')
+        await ctx.close()
+
+        # --- 8. Merker gesetzt, aber noch nie eine Karte gespeichert: direkt in die Kartenansicht ---
+        ctx, pg = await page({'roadtrip-mitfahren': '1', '__pos': '[60.72,-135.05]'})
+        await pg.wait_for_timeout(500); e = await st(pg)
+        check(not e['home'] and e['follow'] and e['idx'] == await pg.evaluate(at(60.72, -135.05)), f'flag set on a profile without saved card: card screen and following ({e["idx"]})')
+        await ctx.close()
+
+        print('errors', errs)
+        print('FAILS', fails)
+        await b.close()
+asyncio.run(main())

@@ -15,11 +15,12 @@ Seattle → Kamloops → Prince George → Fort St. John → Fort Nelson → Mun
 1. Seite einmal mit Internet öffnen und ein paar Sekunden warten. Sobald auf der Startseite (und unten in den Einstellungen) „Auf diesem Handy gespeichert. Läuft auch ohne Netz.“ steht, liegt alles auf dem Handy: Karten, Bilder, Schrift, GPS-Zuordnung, Einstellungen. Fehlt die Zeile, ist noch nichts gespeichert; dann die Seite mit Internet noch einmal öffnen.
 2. Am besten über das Browser-Menü „Zum Startbildschirm hinzufügen“ (Android: auch „App installieren“) hinzufügen. Dann liegt sie wie eine App auf dem Handy und öffnet ohne Browserleiste. **iPhone:** Die Home-Bildschirm-Version hat einen eigenen Speicher, getrennt von Safari. Deshalb erst hinzufügen, dann einmal vom Home-Bildschirm aus mit Internet öffnen und auf die Zeile warten.
 3. Mit **zurück** und **weiter** blättert man in Fahrtrichtung durch die Strecke.
-4. **Wo sind wir?** bestimmt den Standort per GPS, springt zur passenden Karte und fährt dann mit: Sobald die nächste Karte erreicht ist, wechselt die Anzeige von selbst. Wer von Hand blättert, pausiert das Mitfahren.
-5. Über **Etappe wählen** springt man direkt zu einem Reisetag. Die Liste und die **Einstellungen** öffnen sich als Blatt von unten; schließen mit ×, durch Tippen daneben oder mit Escape.
-6. Die Seite gibt es auf Englisch (voreingestellt) und Deutsch. Umschalten unter **Einstellungen** oder ganz unten auf der Startseite.
+4. **Wo sind wir?** bestimmt den Standort per GPS, springt zur passenden Karte und fährt dann mit: Sobald die nächste Karte erreicht ist, wechselt die Anzeige von selbst. Das klappt nur, solange die Seite offen auf dem Bildschirm ist; die Seite hält den Bildschirm dafür an. Ist das Handy gesperrt oder eine andere App vorne, fährt sie nicht mit und meldet sich auch nicht. Kommt man zurück oder lädt neu, springt sie zur Karte für den aktuellen Standort und fährt weiter mit. Wer von Hand blättert, pausiert das Mitfahren bis zum nächsten Laden oder bis man wieder auf **Wo sind wir?** tippt. Ausgeschaltet wird es durch Tippen auf **fährt mit …**.
+5. **Ton und Vibration bei neuer Karte** sind ausgeschaltet, bis man sie unter **Einstellungen** einschaltet. Nach dem Neuladen gibt der Browser den Ton erst nach der ersten Berührung des Bildschirms frei.
+6. Über **Etappe wählen** springt man direkt zu einem Reisetag. Die Liste und die **Einstellungen** öffnen sich als Blatt von unten; schließen mit ×, durch Tippen daneben oder mit Escape.
+7. Die Seite gibt es auf Englisch (voreingestellt) und Deutsch. Umschalten unter **Einstellungen** oder ganz unten auf der Startseite.
 
-Die Seite merkt sich die zuletzt gelesene Karte und die Sprache.
+Die Seite merkt sich die zuletzt gelesene Karte, die Sprache, die Einstellungen und ob sie mitfahren soll.
 
 ## Die Karten
 
@@ -64,7 +65,7 @@ Jede Etappe hat ein eigenes Aquarell-Motiv, zum Beispiel die Hängebrücke über
 - Eine einzelne statische HTML-Seite, gehostet über GitHub Pages. Keine App, kein Konto, keine Werbung.
 - Die Seite lädt nichts von fremden Servern. Die Schrift (Caveat, SIL Open Font License) ist eingebettet.
 - Der Standort wird nur im Browser verarbeitet und nirgendwohin gesendet. Gespeichert werden lokal auf dem Gerät die zuletzt gelesene Karte, der letzte Standort und die Einstellungen.
-- GPS braucht HTTPS und die Erlaubnis zur Ortung. Es funktioniert auch ohne Mobilfunknetz; nichts im Ortungsweg lädt etwas aus dem Netz. Ohne Netz kann die erste Ortung länger dauern als gewohnt.
+- GPS braucht HTTPS und die Erlaubnis zur Ortung. Es funktioniert auch ohne Mobilfunknetz; nichts im Ortungsweg lädt etwas aus dem Netz. Ohne Netz kann die erste Ortung länger dauern als gewohnt; die Seite sucht dann weiter („Suche weiter nach eurem Standort …“), statt aufzugeben.
 - **Ohne Netz:** Beim ersten Besuch legt `sw.js` (ein Service Worker) Seite, Symbole und Manifest im Speicher des Browsers ab. Danach öffnet die Seite immer sofort aus diesem Speicher, auch bei einem Balken Empfang, und wartet nie auf das Netz. Die Zeile „gespeichert“ erscheint erst, wenn das wirklich geprüft ist.
 - **Neue Fassung:** Nach `python3 src/build.py` und Hochladen ändert sich `sw.js` (es enthält eine Prüfsumme der Seite). Beim nächsten Öffnen mit Netz lädt das Handy die neue Fassung im Hintergrund vollständig, löscht danach die alte und zeigt die neue beim übernächsten Öffnen. Eine offene Seite wird nie mitten im Lesen ausgetauscht.
 - **Grenzen:** Browser dürfen gespeicherte Seiten löschen. Die Seite bittet darum, den Speicher dauerhaft zu behalten; der Browser darf ablehnen. Chrome auf Android löscht nur bei knappem Speicherplatz. Safari auf dem iPhone löscht die Daten einer Seite, die sieben Tage lang in Safari nicht benutzt wurde; für die Version auf dem Home-Bildschirm gilt das nicht. Deshalb auf dem iPhone unbedingt den Home-Bildschirm nutzen und die Seite vor der Abfahrt noch einmal mit Internet öffnen. Auf echten iPhones ist das alles noch nicht getestet.

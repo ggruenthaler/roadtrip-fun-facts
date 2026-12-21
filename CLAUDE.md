@@ -52,18 +52,22 @@ src/icon.svg        source of icon.png / icon-192 / icon-512 (round, transparent
 src/icon-maskable.svg  full-bleed variant with safe-zone padding → icon-maskable-512.png
                     (rendered once with: rsvg-convert -w 512 -h 512 src/icon-maskable.svg -o icon-maskable-512.png)
 src/tests/          shot.py (smoke + screenshots), swipetest.py (gestures, fit, frame times), langtest.py (language toggle), sheettest.py (bottom sheets),
-                    offlinetest.py (service worker, offline, updates, slow network; local server under /roadtrip-fun-facts/)
+                    offlinetest.py (service worker, offline, updates, slow network; local server under /roadtrip-fun-facts/),
+                    followtest.py (alert toggle, following across reloads and page visibility, GPS errors; geolocation mocked)
 ```
 
-Build: `python3 src/build.py` (prints card count and, per leg, count / biggest gap / average spacing; lists duplicate titles and longest texts per language, and the number of cards without English). Tests need Playwright with Chromium: `python3 src/tests/shot.py` must print `errors []`; `swipetest.py`, `langtest.py`, `sheettest.py` and `offlinetest.py` must print `FAILS []`. Run them from a scratch directory: they write screenshots into the current directory.
+Build: `python3 src/build.py` (prints card count and, per leg, count / biggest gap / average spacing; lists duplicate titles and longest texts per language, and the number of cards without English). Tests need Playwright with Chromium: `python3 src/tests/shot.py` must print `errors []`; `swipetest.py`, `langtest.py`, `sheettest.py`, `offlinetest.py` and `followtest.py` must print `FAILS []`. Run them from a scratch directory: they write screenshots into the current directory.
 
 `build.py` also holds `LEGS` (date, km, waypoints `[name, lat, lon, km, englishName?]` — hand-placed, so along-route position can be off by a few km; the 5th element only where the English name differs) and `CAT` (category names, `de` and `en`).
 
-**Language:** every visible string lives in `TX` (`de` and `en`) in `src/template.html`; elements with `data-t` get their text from it. A new string needs both. Stored as `roadtrip-sprache`, default `en`. `setLang()` re-renders in place (texts, leg list, current card, notice pill, status line, neighbour panes, voice) and calls `fit()`; it never touches the pictures.
+**Language:** every visible string lives in `TX` (`de` and `en`) in `src/template.html`; elements with `data-t` get their text from it. A new string needs both. Stored as `roadtrip-sprache`, default `en`. `setLang()` re-renders in place (texts, leg list, current card, notice pill, status line, neighbour panes) and calls `fit()`; it never touches the pictures.
 
 **Sheets:** "Choose a leg" and "Settings" are quiet text links under the card; each opens a `<dialog class="sheet">` with `showModal()` as a bottom sheet (`openSheet` / `closeSheet`; `SH` = the open one). While open: page scroll locked (`html.lock`), swipes and arrow keys ignored, focus inside, returns to the link on close. Without `showModal` the content opens inline under the card as before. Opening/closing must not call `fit()` or repaint pictures — `sheettest.py` checks that.
 
 **Offline:** `sw.js` caches `index.html`, manifest and icons in `roadtrip-<hash>`, where the hash is the first 16 hex of SHA-256 of the built `index.html` (so every build changes `sw.js`). Cache-first: the page always opens from the cache at once and never waits on the network (weak signal used to hang the old network-first worker). Updates: the browser re-checks `sw.js` on each online navigation; a new one installs in the background (`cache:'reload'`, and only if the fetched `index.html` matches the hash, else the install fails and the old copy stays), then activates and deletes the other `roadtrip-*` caches. The open page is never reloaded; the new version shows on the next open. The page registers the worker on `https:`, `localhost` and `127.0.0.1` only; the quiet line `TX.ready` (`#readyHome` on the start screen, `#optReady` at the bottom of the settings sheet) is un-hidden only when a worker is active and a `roadtrip-*` cache really holds `index.html`; then it calls `navigator.storage.persist()`. On `file://` nothing of this runs. Not tested on real hardware: Android install/offline, anything on iPhone (home-screen web apps there have their own storage, separate from Safari).
+
+**Following:** "Where are we?" sets `roadtrip-mitfahren`=1; only tapping the active button off or a permission-denied error clears it. On every load and on `visibilitychange` to visible, `resume()` restarts following if the flag is set and the Permissions API says geolocation is already `granted` (never a prompt without a tap); if already following it restarts the watch (browsers drop it while hidden) and the wake lock. The first fix after a tap, auto start or resume is a silent sync (`watch(true)` sets `cuePos=false`), so cards passed while hidden are not counted as missed. Flipping by hand sets `paused` for the session only. Errors code 2/3 keep following, show `TX.still` and restart the watch after 5 s. Following only works while the page is visible: no background, no system notifications (a web page cannot do that reliably while locked).
+**Alerts:** one toggle `#optSound` = chime + vibration on arrival, stored `roadtrip-ton`, on only when "1" (default off). Audio unlocks on the GPS buttons and on the first touch/key after a load. Read-aloud was removed at the owner's request.
 
 ## Things that are fragile — read before touching
 
@@ -71,16 +75,15 @@ Build: `python3 src/build.py` (prints card count and, per leg, count / biggest g
 2. **`fit()` / `fitCore()`** make each card fit above the fixed bottom bar: text −3px → picture height 290→150 (crops sky, keeps sun/moon whole) → title → text floor 20px. It runs on the hidden neighbour panes too, so an incoming card lands at its final size. Anything that changes heights (new label line, pill, setting) must call `fit()`.
 3. **Mood = real sun height**, from device clock + date + location (`sunAt`, `dayPhase`). Without a location younger than 12 h it uses the *card's* place and the *leg's* date with the device's clock time as local time there. In June in the Yukon it never becomes "night" — that is correct, not a bug.
 4. **GPS → card**: position is projected onto every leg; stretches driven more than once (Whitehorse–Jake's Corner, Tok–Tetlin Junction, the Skagway road) are disambiguated by date during the trip, otherwise by the leg currently open. Off-route beyond 80 km shows a message.
-5. **Everything may be blocked** (sandboxed preview, old browser): geolocation, audio, speech, vibration, wake lock, localStorage, service worker. Every use is wrapped and fails silently. Keep it that way.
+5. **Everything may be blocked** (sandboxed preview, old browser): geolocation, audio, vibration, wake lock, localStorage, service worker. Every use is wrapped and fails silently. Keep it that way.
 6. **No external requests. One file.** That is what makes it work on the Alaska Highway.
-7. Swipe uses Pointer Events with `touch-action: pan-y`; `manual()` = user moved (pauses GPS following); `arrive()` = GPS moved (chime, optional read-aloud, missed-card pill).
+7. Swipe uses Pointer Events with `touch-action: pan-y`; `manual()` = user moved (pauses GPS following); `arrive()` = GPS moved (chime and vibration if switched on, missed-card pill).
 
 ## Known open ends
 
 - Fact check across all 984 cards has been offered, not done.
-- GPS without signal: `watchPosition` has `timeout:60000` and any error stops following. A cold GPS fix without network (no A-GPS help) can take longer than 60 s; consider keeping the watch alive on timeout (code 3).
 - UX items raised but not built: one sentence before the location prompt; dark page at night (only the header goes dark now); hint that an overnight stop has many cards; first-use swipe hint; favourites/search; battery note for the always-on screen; landscape.
-- Untested on real hardware: iPhone/Safari entirely; chime loudness; German voices for read-aloud; real GPS arrival in a car. Tested by the owner: Chrome on Pixel 8a.
+- Untested on real hardware: iPhone/Safari entirely; chime loudness; real GPS arrival in a car; resuming after unlocking a real phone; whether iOS Safari reports geolocation as `granted` across visits (if not, following resumes only after a tap). Tested by the owner: Chrome on Pixel 8a.
 - At 360×640 one card (longest text) still runs a line under the bar. The parents' phone models are unknown.
 - Route assumptions: Prince George → Fort St. John via Hudson's Hope (Highway 29), so Dawson Creek's "Mile 0" is not on the route; day 1 crosses the border at Sumas.
 

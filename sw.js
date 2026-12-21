@@ -1,7 +1,7 @@
 // Hält die Seite für Strecken ohne Netz bereit. Erzeugt von src/build.py, nicht von Hand ändern.
 // Seite, Symbole und Manifest kommen sofort aus dem Cache, auch bei schwachem Netz. Eine neue Fassung erkennt der Browser
 // daran, dass sich diese Datei ändert (V = Prüfsumme von index.html), lädt sie im Hintergrund und zeigt sie beim nächsten Öffnen.
-const V='6a1baefebf13d2ea',C='roadtrip-'+V,F=["index.html", "manifest.webmanifest", "icon.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];
+const V='1194985c7913e760',C='roadtrip-'+V,F=["index.html", "manifest.webmanifest", "icon.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];
 const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil((async()=>{
  // an Browser- und Server-Cache vorbei laden; nur übernehmen, wenn die Seite genau zu dieser Fassung passt
