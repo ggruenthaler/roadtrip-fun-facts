@@ -156,12 +156,25 @@ html.dark .sheet::backdrop{background:#080b12b3}
 .sheetBody{position:relative}
 .sheet.modal .sheetBody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 22px calc(22px + env(safe-area-inset-bottom))}
 .sheet.modal #optsBody{width:auto;max-width:360px}
-html.lock{overflow:hidden}html.gutter{scrollbar-gutter:stable}
+/* Blatt nach unten wegwischen: kleiner Griff oben in der Mitte (nur Zier, schließen fürs Vorlesen bleibt das ×), schiebt nichts nach unten.
+   Kopfzeile: der Browser scrollt dort nie (touch-action:none). Inhalt ganz oben (.top): nur Hochwischen scrollt, ein Zug nach unten bleibt fürs Schließen.
+   Gesperrte Seite: kein Herunterziehen-zum-Neuladen (Chrome). Der Hintergrund blendet mit (--shO), zurückfedern = .snap, wegfliegen = .flick */
+.sheetGrab{display:none}
+.sheet.modal .sheetGrab{display:block;position:absolute;top:6px;left:50%;width:38px;height:4px;margin-left:-19px;border-radius:3px 4px 3px 4px;background:var(--soft);opacity:.5;pointer-events:none}
+.sheet.modal .sheetTop{touch-action:none;-webkit-user-select:none;user-select:none}
+.sheet.modal .sheetBody.top{touch-action:pan-down}
+.sheet.modal::backdrop{opacity:var(--shO,1)}
+.sheet.modal.drag,.sheet.modal.snap{will-change:transform}
+html.lock{overflow:hidden;overscroll-behavior:none}html.gutter{scrollbar-gutter:stable}
 @media (prefers-reduced-motion:no-preference){
  .sheet.modal[open]{animation:shUp .22s cubic-bezier(.22,.61,.36,1)}
  .sheet.modal[open]::backdrop{animation:shFade .22s ease-out}
  .sheet.modal.closing{animation:shDown .18s ease-in forwards}
- .sheet.modal.closing::backdrop{animation:shFade .18s ease-in reverse forwards}}
+ .sheet.modal.closing::backdrop{animation:shFade .18s ease-in reverse forwards}
+ .sheet.modal.snap{transition:transform .24s cubic-bezier(.22,.61,.36,1)}
+ .sheet.modal.snap::backdrop{transition:opacity .24s ease-out}
+ .sheet.modal.closing.flick{animation-duration:.2s;animation-timing-function:cubic-bezier(.3,.7,.4,1)}
+ .sheet.modal.closing.flick::backdrop{animation-duration:.2s;animation-timing-function:ease-out}}
 @keyframes shUp{from{transform:translateY(100%)}}
 @keyframes shDown{to{transform:translateY(100%)}}
 @keyframes shFade{from{opacity:0}}
@@ -220,8 +233,8 @@ html.dark .cat,html.dark .notice .pill:not(.back):not(.pillX){background:#343C4A
   <div class="lnks"><button type="button" class="lnk" id="jumpBtn" aria-haspopup="dialog" data-t="jump">Choose a leg</button><span class="dot" aria-hidden="true">·</span><button type="button" class="lnk" id="optsBtn" aria-haspopup="dialog" data-t="opts">Settings</button></div>
 </div>
 <!-- Die Blätter liegen außerhalb von #card: so öffnen die Einstellungen auch von der Startseite aus (dort ist #card ausgeblendet) -->
-<dialog class="sheet" id="jump" aria-labelledby="jumpH"><div class="sheetTop"><h3 id="jumpH" data-t="jump">Choose a leg</h3><button type="button" class="sheetX" data-ta="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div><div class="sheetBody"><div id="legs"></div></div></dialog>
-<dialog class="sheet" id="opts" aria-labelledby="optsH"><div class="sheetTop"><h3 id="optsH" data-t="opts">Settings</h3><button type="button" class="sheetX" data-ta="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div><div class="sheetBody"><div id="optsBody">
+<dialog class="sheet" id="jump" aria-labelledby="jumpH"><div class="sheetGrab" aria-hidden="true"></div><div class="sheetTop"><h3 id="jumpH" data-t="jump">Choose a leg</h3><button type="button" class="sheetX" data-ta="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div><div class="sheetBody"><div id="legs"></div></div></dialog>
+<dialog class="sheet" id="opts" aria-labelledby="optsH"><div class="sheetGrab" aria-hidden="true"></div><div class="sheetTop"><h3 id="optsH" data-t="opts">Settings</h3><button type="button" class="sheetX" data-ta="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div><div class="sheetBody"><div id="optsBody">
     <div class="opt" id="optLang"><span id="optLangL">Sprache · Language</span><div class="seg" role="group" aria-labelledby="optLangL"><button data-sprache="en" lang="en">English</button><button data-sprache="de" lang="de">Deutsch</button></div></div>
     <div class="opt" id="optTextSize"><span id="optTextSizeL" data-t="size">Text size</span><div class="seg" role="group" aria-labelledby="optTextSizeL"><button data-groesse="normal" data-t="sNormal">normal</button><button data-groesse="gross" data-t="sGross">large</button><button data-groesse="sehrgross" data-t="sSehr">very large</button></div></div>
     <div class="opt" id="optTextFont"><span id="optTextFontL" data-t="font">Font</span><div class="seg" role="group" aria-labelledby="optTextFontL"><button data-schrift="hand" data-t="hand">Handwriting</button><button data-schrift="druck" data-t="druck">Print</button></div></div>
@@ -796,20 +809,21 @@ function openSheet(id,from){const d=$(id);if(!d)return;
  if(d.open)return;settle();
  const R=document.documentElement;shY=window.scrollY;shTop=false;shFrom=from||$(id+"Btn");
  if(innerWidth>R.clientWidth)R.classList.add("gutter");R.classList.add("lock");
- d.classList.remove("closing");d.classList.add("modal");
+ d.classList.remove("closing");shRest(d);d.classList.add("modal");
  try{d.showModal()}catch(e){R.classList.remove("lock","gutter");d.classList.remove("modal");d.setAttribute("open","");return}
  SH=d;
  // Etappenliste: die aktuelle Etappe in die Mitte, sonst nach oben; Fokus ins Blatt
  const b=d.querySelector(".sheetBody"),c=d.querySelector("#legs button.cur");
  try{if(c){b.scrollTop=Math.max(0,c.offsetTop-(b.clientHeight-c.offsetHeight)/2);c.focus({preventScroll:true})}
-  else{b.scrollTop=0;d.querySelector(".sheetX").focus({preventScroll:true})}}catch(e){}}
+  else{b.scrollTop=0;d.querySelector(".sheetX").focus({preventScroll:true})}}catch(e){}
+ shAtTop(b)}
 // top: danach an den Seitenanfang (nach dem Wählen einer Etappe), sonst bleibt die Seite, wo sie war
 function closeSheet(top){const d=SH;if(!d)return;shTop=shTop||!!top;
  if(RM()){d.close();return}
  if(d.classList.contains("closing"))return;d.classList.add("closing");
  let done=0;const fin=()=>{if(done)return;done=1;d.removeEventListener("animationend",end);if(d.open)d.close()},end=e=>{if(e.target===d)fin()};
  d.addEventListener("animationend",end);setTimeout(fin,320)}
-function sheetClosed(d){if(SH!==d)return;SH=null;d.classList.remove("closing","modal");
+function sheetClosed(d){if(SH!==d)return;SH=null;d.classList.remove("closing","modal");shRest(d);if(SD&&SD.d===d)SD=null;
  document.documentElement.classList.remove("lock","gutter");
  if(shTop)window.scrollTo({top:0,behavior:"smooth"});else if(Math.abs(window.scrollY-shY)>1)window.scrollTo(0,shY);
  try{const f=shFrom&&shFrom.offsetParent?shFrom:$(d.id+"Btn");f&&f.focus({preventScroll:true})}catch(e){}}
@@ -820,6 +834,45 @@ function sheetClosed(d){if(SH!==d)return;SH=null;d.classList.remove("closing","m
  d.addEventListener("close",()=>sheetClosed(d));
  // Tippen auf die abgedunkelte Fläche (das Blatt selbst ist ganz vom Inhalt bedeckt)
  d.addEventListener("click",e=>{if(e.target===d&&SH===d)closeSheet()})});
+// Blatt nach unten wegwischen (zusätzlich zu ×, Hintergrund und Escape). Das Blatt folgt dem Finger 1:1 (nur transform), nie über die Ruhelage,
+// der Hintergrund wird proportional heller. Loslassen: weiter als 28 % der Blatthöhe (und nicht deutlich zurück nach oben) oder schnell nach unten
+// geschnippt → hinaus und dann der gewöhnliche Weg über closeSheet() (Fokus, Sperre, Scrollposition wie beim ×); sonst federt es zurück.
+// Beginnen darf der Zug in der Kopfzeile immer, im Inhalt nur, wenn er ganz oben steht. Erst nach 10 px, deutlich senkrecht nach unten, übernimmt
+// das Blatt; bis dahin bleibt ein Tippen ein Tippen. Scrollt der Inhalt (nicht ganz oben, oder nach oben gewischt), scrollt der Browser wie immer.
+// Chrome: touch-action an .sheetBody.top lässt dem Browser nur das Hochwischen. Wo es pan-down nicht gibt (Safari), hält touchmove den Zug fest.
+// Maus nur an der Kopfzeile. Keine Bilder, kein fit(). Ohne showModal (Inhalt klappt unter der Karte auf) gibt es kein Wischen.
+var SD=null;const PD=(()=>{try{return CSS.supports("touch-action","pan-down")}catch(e){return false}})();
+function shAtTop(b){try{b.classList.toggle("top",PD&&b.scrollTop<=0)}catch(e){}}
+function shSet(d,y,h){if(y>0){d.style.transform="translate3d(0,"+y+"px,0)";d.style.setProperty("--shO",Math.max(0,1-y/h).toFixed(3))}
+ else{d.style.transform="";d.style.removeProperty("--shO")}}
+function shRest(d){clearTimeout(d._snapT);d.classList.remove("drag","snap","flick");shSet(d,0)}
+["jump","opts"].forEach(id=>{const d=$(id),B=d&&d.querySelector(".sheetBody");if(!B)return;
+ B.addEventListener("scroll",()=>shAtTop(B),{passive:true});
+ d.addEventListener("pointerdown",e=>{if(SH!==d||SD||!e.isPrimary||d.classList.contains("closing"))return;
+  const c=e.target.closest?e.target:null,head=!!(c&&c.closest(".sheetTop")),body=!head&&!!(c&&c.closest(".sheetBody")),mouse=e.pointerType==="mouse";
+  if(mouse?!head||e.button!==0:!head&&!body)return;
+  // Noch beim Zurückfedern wieder angefasst: von der Stelle weiter, an der das Blatt gerade steht
+  let y=0;if(d.classList.contains("snap")){try{y=Math.max(0,new DOMMatrix(getComputedStyle(d).transform).m42)}catch(_){}}
+  SD={d:d,id:e.pointerId,x0:e.clientX,y0:e.clientY,b:y,y:y,head:head,st:B.scrollTop,m:0,h:d.offsetHeight||1,s:[[e.timeStamp,e.clientY]],raf:0};
+  if(mouse)try{d.setPointerCapture(e.pointerId)}catch(_){}},{passive:true});
+ d.addEventListener("pointermove",e=>{const s=SD;if(!s||s.d!==d||e.pointerId!==s.id)return;
+  if(!s.m){const dx=e.clientX-s.x0,dy=e.clientY-s.y0;if(Math.hypot(dx,dy)<10)return;
+   if(dy>Math.abs(dx)*1.2&&(s.head||(s.st<=0&&B.scrollTop<=0))){s.m=1;s.y0=e.clientY;clearTimeout(d._snapT);d.classList.remove("snap");d.classList.add("drag");shSet(d,s.b,s.h)}
+   else{SD=null;return}}
+  s.y=Math.max(0,s.b+e.clientY-s.y0);s.s.push([e.timeStamp,e.clientY]);if(s.s.length>8)s.s.shift();
+  if(!s.raf)s.raf=requestAnimationFrame(()=>{s.raf=0;if(SD===s)shSet(d,s.y,s.h)})},{passive:true});
+ const up=(e,cancel)=>{const s=SD;if(!s||s.d!==d||e.pointerId!==s.id)return;SD=null;if(s.raf)cancelAnimationFrame(s.raf);
+  if(!s.m)return;
+  // Kein Klick auf das, worauf der Finger am Ende liegt
+  dragEnd=performance.now();
+  // Geschwindigkeit (px/ms, + = nach unten) aus den letzten ~100 ms; lag der Finger zuletzt still, zählt sie nicht
+  let v=0;const L=s.s[s.s.length-1];if(e.timeStamp-L[0]<=100)for(const q of s.s)if(L[0]-q[0]<=100){const dt=L[0]-q[0];v=dt>8?(L[1]-q[1])/dt:0;break}
+  if(!cancel&&((v>.5&&s.y>12)||(s.y>s.h*.28&&v>-.3))){shSet(d,s.y,s.h);d.classList.add("flick");closeSheet();return}
+  d.classList.remove("drag");if(!RM())d.classList.add("snap");shSet(d,0);clearTimeout(d._snapT);d._snapT=setTimeout(()=>d.classList.remove("snap"),320)};
+ d.addEventListener("pointerup",e=>up(e,false),{passive:true});
+ d.addEventListener("pointercancel",e=>up(e,true),{passive:true});
+ if(!PD)d.addEventListener("touchmove",e=>{const s=SD,t=e.touches[0];if(!s||s.d!==d||!e.cancelable||!t)return;
+  if(s.m||(!s.head&&s.st<=0&&B.scrollTop<=0&&t.clientY>s.y0))e.preventDefault()},{passive:false})});
 // Einstellungen auch von der Startseite aus (Link unter der Sprachzeile)
 try{const h=$("optsHome");h.addEventListener("click",()=>openSheet("opts",h))}catch(e){}
 

@@ -5,6 +5,9 @@ from playwright.async_api import async_playwright
 # Blatt-Test: Etappenliste und Einstellungen als Blatt von unten. Öffnen/Schließen (×, Hintergrund, Escape), Fokus, Scrollposition,
 # keine Bildneuzeichnung, Sprachwechsel im offenen Blatt, Etappe wählen, kein Blättern hinter dem Blatt, Höhe, Ersatz ohne showModal.
 # Dazu der Einstellungs-Link auf der Startseite (öffnet dasselbe Blatt, Fokus zurück, Änderungen wirken sofort auf der Startseite, Ersatz ohne showModal).
+# Dazu (swipe_down) das Wegwischen nach unten mit echten Berührungen über CDP: beide Blätter, 412×915 und 360×640, von der Karte und (Einstellungen) von der Startseite;
+# langer Zug schließt, kurzer federt zurück, Schnippen schließt, Tippen auf Knöpfe/Schalter bleibt Tippen, gescrollter Inhalt scrollt, ganz oben schließt ein Zug im Inhalt,
+# waagerecht nichts; danach Fokus, Sperre, Scrollposition, keine Bilder/kein fit(), Karte wischt weiter; dunkel, ohne Bewegung, Maus, Ersatz ohne touch-action pan-down.
 # Uhr fest (Los Angeles 13:00): mit der echten Uhr kann die Tageszeit mitten im Test eine Stufe weiterspringen; dann malt das Antippen
 # (pointerdown bereitet die Nachbarkarten vor) die Nachbarbilder neu, und „pictures/fit untouched“ schlug sporadisch fehl.
 # Schreibt Bildschirmfotos sheet-*.png ins aktuelle Verzeichnis. Aufruf: python3 src/tests/sheettest.py [pfad/zu/index.html]
@@ -15,6 +18,251 @@ NOON = '2026-12-22T21:00:00Z'
 SPY = """(()=>{window.__art=0;const _sa=setArt;window.setArt=function(S,a){const r=_sa(S,a);window.__art+=r;return r};return 0})()"""
 ART = "[window.__art,fitGen,[ART.c,ART.p,ART.n].map(S=>S.style.height+'|'+S.getAttribute('viewBox')+'|'+S._h.length).join(' ')]"
 
+# ---- Blatt nach unten wegwischen: echte Berührungen über CDP (Input.dispatchTouchEvent, wie swipetest.py) ----
+async def touch(cdp, pts, ms=300, hold=0, mid=None):
+    """Finger auf pts[0] setzen, gleichmäßig über die übrigen Punkte ziehen (ms gesamt), hold ms liegen lassen, loslassen. mid() nach der Hälfte."""
+    x, y = pts[0]
+    await cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
+    path = pts[1:]; out = None
+    for k, (x, y) in enumerate(path, 1):
+        await asyncio.sleep(ms / max(1, len(path)) / 1000)
+        await cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x, 'y': y}]})
+        if mid and k == len(path) // 2: out = await mid()
+    if hold: await asyncio.sleep(hold / 1000)
+    await cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+    return out
+
+def line(x0, y0, x1, y1, n=20):
+    return [(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n) for k in range(n + 1)]
+
+SHEET = """(id=>{const d=$(id),r=d.getBoundingClientRect(),b=d.querySelector('.sheetBody'),q=b.getBoundingClientRect(),t=d.querySelector('.sheetTop').getBoundingClientRect();
+  return {sh:SH&&SH.id,open:d.open,top:r.top,h:r.height,tf:d.style.transform,cs:getComputedStyle(d).transform,bo:+getComputedStyle(d,'::backdrop').opacity,
+    st:b.scrollTop,scrollable:b.scrollHeight>b.clientHeight+1,bodyTop:q.top,headY:(t.top+t.bottom)/2,lock:document.documentElement.classList.contains('lock'),
+    focus:document.activeElement&&document.activeElement.id,y:scrollY,idx:idx,home:document.body.classList.contains('home'),cls:d.className}})"""
+
+async def swipe_down(b, page, check, errs):
+    async def sheet(pg, sid): return await pg.evaluate(f"{SHEET}('{sid}')")
+    async def opened(pg, sid, opener):
+        await pg.tap('#' + opener); await pg.wait_for_timeout(450)
+        return await sheet(pg, sid)
+    async def at_rest(pg, sid, rest):
+        s = await sheet(pg, sid)
+        return s['open'] and s['tf'] == '' and s['cs'] == 'none' and abs(s['top'] - rest['top']) < 0.5 and s['bo'] == 1 and 'drag' not in s['cls'] and 'snap' not in s['cls'], s
+    combos = [(412, 915, 'opts', 'card'), (412, 915, 'jump', 'card'), (412, 915, 'opts', 'home'), (360, 640, 'opts', 'card'), (360, 640, 'jump', 'card'), (360, 640, 'opts', 'home')]
+    for vw, vh, sid, frm in combos:
+        tag = f'{vw}x{vh} {sid} from {frm}:'
+        ctx, pg = await page(vw, vh, card=(300 if frm == 'card' else None))
+        cdp = await ctx.new_cdp_session(pg)
+        await pg.evaluate(SPY)
+        opener = (sid + 'Btn') if frm == 'card' else 'optsHome'
+        y0 = await pg.evaluate("Math.min(90,document.documentElement.scrollHeight-innerHeight)") if frm == 'card' else 0
+        await pg.evaluate(f"window.scrollTo(0,{y0})"); await pg.wait_for_timeout(150)
+        cx = vw // 2 - 70          # Kopfzeile: auf dem Titel, nicht auf dem ×
+
+        # 1. Langer, langsamer Zug an der Kopfzeile: Blatt folgt, Hintergrund heller, Loslassen schließt; danach alles wie nach dem ×
+        rest = await opened(pg, sid, opener)
+        a0 = await pg.evaluate(ART); yo = await pg.evaluate('shY')
+        hy = rest['headY']; dist = rest['h'] * 0.5
+        shot = f'sheet-swipe-mid-{sid}-{vw}.png' if frm == 'card' else None
+        async def mid():
+            s = await sheet(pg, sid)
+            if shot: await pg.screenshot(path=shot)
+            return s
+        m = await touch(cdp, line(cx, hy, cx + 4, hy + dist, 30), ms=700, mid=mid)
+        await pg.wait_for_timeout(450)
+        s = await sheet(pg, sid); a1 = await pg.evaluate(ART)
+        dy = m['top'] - rest['top']
+        check(m['open'] and 'translate3d' in m['tf'] and dy > 0.15 * rest['h'] and 0 < m['bo'] < 1 and s['sh'] is None and not s['open'] and not s['lock'] and s['focus'] == opener
+              and s['y'] == yo and a0 == a1 and s['tf'] == '' and s['home'] == (frm == 'home'),
+              f'{tag} long slow drag on the header: mid-drag sheet {dy:.0f}px down, backdrop {m["bo"]:.2f}; released -> closed {not s["open"]}, SH {s["sh"]}, focus {s["focus"]}, lock {s["lock"]}, scrollY {s["y"]} (before opening {yo}), pictures/fit untouched {a0 == a1}')
+        # danach wischt die Karte waagerecht wie immer (von der Startseite aus: erst „Los geht’s“)
+        if frm == 'home':
+            await pg.tap('#go'); await pg.wait_for_timeout(600)
+        await pg.evaluate('window.scrollTo(0,0)'); await pg.wait_for_timeout(150)
+        i0 = await pg.evaluate('idx')
+        await touch(cdp, line(330 * vw / 412, 430, 90 * vw / 412, 436, 20), ms=250)
+        await pg.wait_for_timeout(700)
+        i1 = await pg.evaluate('idx')
+        check(i1 == i0 + 1, f'{tag} after closing by swipe a horizontal card swipe still works ({i0}->{i1})')
+        await pg.evaluate(f"window.scrollTo(0,{y0})"); await pg.wait_for_timeout(150)
+        if frm == 'home':
+            await pg.tap('#homeBtn'); await pg.wait_for_timeout(500)
+
+        # 2. Wieder öffnen: in Ruhelage, keine Reste von transform/Deckkraft
+        ok, s = await at_rest(pg, sid, await opened(pg, sid, opener))
+        check(ok and abs(s['top'] - rest['top']) < .5, f'{tag} reopened after swipe-close: at rest (top {s["top"]:.1f} vs {rest["top"]:.1f}, transform {s["tf"]!r}, backdrop {s["bo"]}, classes {s["cls"]})')
+
+        # 3. Kurzer Zug federt zurück; nach oben nie über die Ruhelage
+        m = await touch(cdp, line(cx, hy, cx + 2, hy + 50, 12), ms=420, hold=80, mid=lambda: sheet(pg, sid))
+        await pg.wait_for_timeout(400)
+        ok, s = await at_rest(pg, sid, rest)
+        check('translate3d' in m['tf'] and ok and s['sh'] == sid and s['lock'], f'{tag} short drag (50px): followed ({m["tf"]}), springs back, sheet open at rest {ok}')
+        m = await touch(cdp, line(cx, hy + 40, cx, hy - 60, 12), ms=300, mid=lambda: sheet(pg, sid))
+        await pg.wait_for_timeout(350)
+        ok, s = await at_rest(pg, sid, rest)
+        check(m['tf'] == '' and abs(m['top'] - rest['top']) < .5 and ok, f'{tag} upward drag on the header: never above the rest position (mid top {m["top"]:.1f}, transform {m["tf"]!r}), still open {ok}')
+
+        # 4. Schnelles kurzes Schnippen schließt
+        await touch(cdp, line(cx, hy, cx, hy + 70, 4), ms=48)
+        await pg.wait_for_timeout(450)
+        s = await sheet(pg, sid)
+        check(not s['open'] and s['sh'] is None and s['focus'] == opener and not s['lock'], f'{tag} fast short flick (70px in ~50ms) closes: open {s["open"]}, focus {s["focus"]}')
+
+        # 5. Zug beginnt auf einem Knopf, kaum Bewegung: der Knopf löst aus (× in der Kopfzeile; im Inhalt Textgröße bzw. eine Etappe)
+        await opened(pg, sid, opener)
+        xb = await pg.evaluate(f"(()=>{{const r=$('{sid}').querySelector('.sheetX').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]}})()")
+        await touch(cdp, [(xb[0], xb[1]), (xb[0] + 2, xb[1] + 3), (xb[0] + 3, xb[1] + 5)], ms=60)
+        await pg.wait_for_timeout(450)
+        s = await sheet(pg, sid)
+        check(not s['open'] and s['focus'] == opener, f'{tag} touch on × with 5px movement still closes: open {s["open"]}, focus {s["focus"]}')
+        await opened(pg, sid, opener)
+        if sid == 'opts':
+            g0 = await pg.evaluate("document.documentElement.dataset.groesse")
+            r = await pg.evaluate("(()=>{const r=document.querySelector('#optsBody button[data-groesse=\"gross\"]').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()")
+            await touch(cdp, [(r[0], r[1]), (r[0] + 2, r[1] + 3), (r[0] + 3, r[1] + 6)], ms=60); await pg.wait_for_timeout(300)
+            g1 = await pg.evaluate("document.documentElement.dataset.groesse"); s = await sheet(pg, sid)
+            check(g0 == 'normal' and g1 == 'gross' and s['open'], f'{tag} touch on "large" with 6px downward movement still selects it ({g0}->{g1}), sheet stays open')
+            await pg.evaluate("document.querySelector('#optsBody button[data-groesse=\"normal\"]').click()")
+            # Schalter antippen schaltet
+            t0 = await pg.evaluate("$('optSoundIn').checked")
+            await pg.evaluate("$('optSound').scrollIntoView({block:'nearest'})"); await pg.wait_for_timeout(150)
+            r = await pg.evaluate("(()=>{const r=$('optSound').querySelector('.tg').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()")
+            await touch(cdp, [(r[0], r[1]), (r[0] + 1, r[1] + 2)], ms=40); await pg.wait_for_timeout(250)
+            t1 = await pg.evaluate("$('optSoundIn').checked")
+            await touch(cdp, [(r[0], r[1])], ms=10); await pg.wait_for_timeout(250)
+            t2 = await pg.evaluate("$('optSoundIn').checked"); s = await sheet(pg, sid)
+            check(t1 != t0 and t2 == t0 and s['open'], f'{tag} tapping the sound toggle toggles it ({t0}->{t1}->{t2}), sheet stays open')
+        else:
+            r = await pg.evaluate("(()=>{const b=$('legs').children[CARDS[idx][0]].getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2]})()")
+            leg = await pg.evaluate("CARDS[idx][0]")
+            await pg.evaluate("show(CARDS.findIndex(c=>c[0]===CARDS[idx][0])+3)"); await pg.wait_for_timeout(200)
+            await touch(cdp, [(r[0], r[1]), (r[0] + 2, r[1] + 3), (r[0] + 3, r[1] + 6)], ms=60); await pg.wait_for_timeout(1000)
+            s = await sheet(pg, sid); first = await pg.evaluate(f"CARDS.findIndex(c=>c[0]==={leg})")
+            check(not s['open'] and s['idx'] == first and s['focus'] == opener, f'{tag} touch on a leg row with 6px movement still picks it (idx {s["idx"]}, want {first}), sheet closed')
+            await pg.wait_for_timeout(500); await pg.evaluate(f"window.scrollTo(0,{y0})"); await pg.wait_for_timeout(200)
+            await opened(pg, sid, opener)
+
+        # 6. Inhalt nach unten gescrollt: Zug nach unten im Inhalt scrollt, statt zu schließen
+        s = await sheet(pg, sid)
+        bx = vw // 2; by = s['bodyTop'] + 70
+        if s['scrollable']:
+            await pg.evaluate(f"$('{sid}').querySelector('.sheetBody').scrollTop=1e5"); await pg.wait_for_timeout(200)
+            st0 = (await sheet(pg, sid))['st']
+            m = await touch(cdp, line(bx, by, bx + 3, by + 160, 20), ms=400, mid=lambda: sheet(pg, sid))
+            await pg.wait_for_timeout(500)
+            s = await sheet(pg, sid)
+            check(st0 > 0 and s['st'] < st0 and s['open'] and m['tf'] == '' and abs(m['top'] - rest['top']) < .5, f'{tag} content scrolled down ({st0:.0f}px): downward drag in the body scrolls it ({st0:.0f}->{s["st"]:.0f}), sheet does not move, stays open')
+        else:
+            print(f'     {tag} settings content fits without scrolling here: "scrolled down" case not applicable')
+        # 7. Inhalt ganz oben: derselbe Zug schließt
+        await pg.evaluate(f"$('{sid}').querySelector('.sheetBody').scrollTop=0"); await pg.wait_for_timeout(200)
+        a0 = await pg.evaluate(ART); yo = await pg.evaluate('shY')
+        m = await touch(cdp, line(bx, by, bx + 3, by + rest['h'] * .45, 24), ms=550, mid=lambda: sheet(pg, sid))
+        await pg.wait_for_timeout(450)
+        s = await sheet(pg, sid); a1 = await pg.evaluate(ART)
+        check('translate3d' in m['tf'] and not s['open'] and s['focus'] == opener and not s['lock'] and s['y'] == yo and a0 == a1,
+              f'{tag} content at the top: downward drag in the body dismisses (mid {m["tf"]}), focus {s["focus"]}, scrollY {s["y"]} (before opening {yo}), pictures/fit untouched {a0 == a1}')
+        # und hochwischen im Inhalt scrollt weiter normal (sofern es etwas zu scrollen gibt)
+        await opened(pg, sid, opener)
+        await pg.evaluate(f"$('{sid}').querySelector('.sheetBody').scrollTop=0"); await pg.wait_for_timeout(200)
+        s0 = await sheet(pg, sid)
+        await touch(cdp, line(bx, by + 160, bx, by, 20), ms=400); await pg.wait_for_timeout(500)
+        s = await sheet(pg, sid)
+        check(s['open'] and (s['st'] > 0 if s0['scrollable'] else True) and s['tf'] == '', f'{tag} upward drag in the body scrolls the content as before (scrollTop {s0["st"]:.0f}->{s["st"]:.0f}), sheet open')
+        await pg.evaluate(f"$('{sid}').querySelector('.sheetBody').scrollTop=0"); await pg.wait_for_timeout(200)
+
+        # 8. Waagerecht ziehen tut nichts (Kopfzeile und Inhalt)
+        i0 = await pg.evaluate('idx')
+        await touch(cdp, line(cx + 80, hy, cx - 60, hy + 12, 16), ms=300); await pg.wait_for_timeout(400)
+        ok1, _ = await at_rest(pg, sid, rest)
+        await touch(cdp, line(vw - 40, by, 40, by + 15, 16), ms=300); await pg.wait_for_timeout(400)
+        ok2, s = await at_rest(pg, sid, rest)
+        check(ok1 and ok2 and s['idx'] == i0 and s['sh'] == sid, f'{tag} horizontal drags on header and body: sheet stays open at rest ({ok1},{ok2}), card unchanged')
+
+        # 9. ×, Hintergrund und Escape schließen weiter
+        res = []
+        for how in ('x', 'backdrop', 'escape'):
+            if how != 'x': await opened(pg, sid, opener)
+            if how == 'x': await pg.tap(f'#{sid} .sheetX')
+            elif how == 'backdrop': await pg.mouse.click(vw // 2, 20)
+            else: await pg.keyboard.press('Escape')
+            await pg.wait_for_timeout(450)
+            s = await sheet(pg, sid); res.append(not s['open'] and s['focus'] == opener and not s['lock'])
+        check(all(res), f'{tag} ×, backdrop tap and Escape still close the sheet {res}')
+        await ctx.close()
+
+    # Dunkel: Griff sichtbar, Zug und Schließen wie hell
+    ctx, pg = await page(412, 915, extra="localStorage.setItem('roadtrip-darstellung','dunkel')")
+    cdp = await ctx.new_cdp_session(pg); await pg.evaluate(SPY)
+    for sid in ('opts', 'jump'):
+        rest = await opened(pg, sid, sid + 'Btn')
+        g = await pg.evaluate(f"(()=>{{const e=$('{sid}').querySelector('.sheetGrab'),r=e.getBoundingClientRect(),c=getComputedStyle(e);return [document.documentElement.classList.contains('dark'),r.width,r.height,c.backgroundColor,c.opacity,e.getAttribute('aria-hidden'),e.textContent]}})()")
+        await pg.screenshot(path=f'sheet-swipe-rest-{sid}-dark-412.png')
+        a0 = await pg.evaluate(ART)
+        cx = 136; hy = rest['headY']
+        m = await touch(cdp, line(cx, hy, cx, hy + rest['h'] * .5, 30), ms=700, mid=lambda: sheet(pg, sid))
+        await pg.wait_for_timeout(450)
+        s = await sheet(pg, sid); a1 = await pg.evaluate(ART)
+        check(g[0] and g[1] == 38 and g[2] == 4 and g[5] == 'true' and g[6] == '' and 0 < m['bo'] < 1 and not s['open'] and s['focus'] == sid + 'Btn' and a0 == a1,
+              f'dark {sid}: handle {g}, mid-drag backdrop {m["bo"]:.2f}, closed by swipe, focus back, pictures untouched {a0 == a1}')
+    await ctx.close()
+
+    # Ohne Bewegung (prefers-reduced-motion): Ziehen geht, Schließen sofort ohne Hinausgleiten, Zurückfedern sofort
+    ctx, pg = await page(412, 915, reduced_motion='reduce')
+    cdp = await ctx.new_cdp_session(pg)
+    rest = await opened(pg, 'opts', 'optsBtn'); hy = rest['headY']
+    m = await touch(cdp, line(136, hy, 136, hy + 60, 12), ms=300, hold=60, mid=lambda: sheet(pg, 'opts'))
+    await pg.wait_for_timeout(30)
+    ok, s = await at_rest(pg, 'opts', rest)
+    m2 = await touch(cdp, line(136, hy, 136, hy + rest['h'] * .5, 24), ms=500, mid=lambda: sheet(pg, 'opts'))
+    await pg.wait_for_timeout(30)
+    s2 = await sheet(pg, 'opts')
+    check('translate3d' in m['tf'] and ok and 'translate3d' in m2['tf'] and not s2['open'] and s2['focus'] == 'optsBtn' and not s2['lock'],
+          f'reduced motion: drag follows ({m["tf"]}), spring back immediate ({ok}), swipe-close immediate (open {s2["open"]} 30ms after release), focus {s2["focus"]}')
+    await ctx.close()
+
+    # Maus (Desktop) an der Kopfzeile: ziehen und loslassen schließt; kurzer Zug federt zurück und löst keinen Klick auf den Hintergrund aus
+    ctx, pg = await page(412, 915)
+    rest = await opened(pg, 'opts', 'optsBtn'); hy = rest['headY']
+    await pg.mouse.move(136, hy); await pg.mouse.down()
+    for k in range(1, 11): await pg.mouse.move(136, hy + 4 * k); await pg.wait_for_timeout(30)
+    await pg.wait_for_timeout(150); await pg.mouse.up(); await pg.wait_for_timeout(400)
+    ok, s = await at_rest(pg, 'opts', rest)
+    await pg.mouse.move(136, hy); await pg.mouse.down()
+    for k in range(1, 21): await pg.mouse.move(136, hy + 16 * k); await pg.wait_for_timeout(25)
+    await pg.mouse.up(); await pg.wait_for_timeout(450)
+    s2 = await sheet(pg, 'opts')
+    check(ok and not s2['open'] and s2['focus'] == 'optsBtn', f'mouse drag on the header: short drag springs back, sheet open {ok}; long drag closes {not s2["open"]}')
+    await ctx.close()
+
+    # Browser ohne touch-action: pan-down (Safari): der Zug im Inhalt wird über touchmove festgehalten. Hier in Chromium nachgestellt.
+    ctx, pg = await page(360, 640, extra="const _s=CSS.supports.bind(CSS);CSS.supports=(a,b)=>a==='touch-action'&&b==='pan-down'?false:_s(a,b)")
+    cdp = await ctx.new_cdp_session(pg)
+    rest = await opened(pg, 'jump', 'jumpBtn'); bx = 180; by = rest['bodyTop'] + 70
+    pd = await pg.evaluate("[PD,$('jump').querySelector('.sheetBody').className]")
+    await pg.evaluate("$('jump').querySelector('.sheetBody').scrollTop=200"); await pg.wait_for_timeout(150)
+    await touch(cdp, line(bx, by, bx, by + 150, 20), ms=400); await pg.wait_for_timeout(450)
+    s1 = await sheet(pg, 'jump')
+    await pg.evaluate("$('jump').querySelector('.sheetBody').scrollTop=0"); await pg.wait_for_timeout(150)
+    await touch(cdp, line(bx, by, bx, by + 260, 24), ms=500); await pg.wait_for_timeout(450)
+    s2 = await sheet(pg, 'jump')
+    check(pd[0] is False and 'top' not in pd[1] and s1['open'] and s1['st'] < 200 and not s2['open'] and s2['focus'] == 'jumpBtn',
+          f'fallback without touch-action pan-down: scrolled body drag scrolls (200->{s1["st"]:.0f}, open {s1["open"]}), at top dismisses (open {s2["open"]})')
+    await ctx.close()
+
+    # Bildschirmfotos in Ruhelage mit Griff (hell und dunkel, beide Größen, beide Blätter)
+    for vw, vh in ((360, 640), (412, 915)):
+        for dark in (False, True):
+            ctx, pg = await page(vw, vh, extra=("localStorage.setItem('roadtrip-darstellung','dunkel')" if dark else ''))
+            for sid in ('opts', 'jump'):
+                await opened(pg, sid, sid + 'Btn')
+                lay = await pg.evaluate(f"""(()=>{{const d=$('{sid}'),g=d.querySelector('.sheetGrab').getBoundingClientRect(),x=d.querySelector('.sheetX').getBoundingClientRect(),h=d.querySelector('h3').getBoundingClientRect(),t=d.querySelector('.sheetTop').getBoundingClientRect(),r=d.getBoundingClientRect();
+                  return {{gap:+(x.top-g.bottom).toFixed(1),apart:g.right<x.left&&g.bottom<=h.top+4,centred:Math.abs((g.left+g.right)/2-(r.left+r.right)/2)<1,inside:g.top>=r.top,headH:t.height}}}})()""")
+                check(lay['apart'] and lay['centred'] and lay['inside'] and lay['gap'] >= 0, f'{vw}x{vh} {"dark" if dark else "light"} {sid}: handle centred at the top, clear of × and title {lay}')
+                await pg.screenshot(path=f'sheet-swipe-rest-{sid}-{"dark" if dark else "light"}-{vw}.png')
+                await pg.keyboard.press('Escape'); await pg.wait_for_timeout(450)
+            await ctx.close()
+
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--no-sandbox'])
@@ -22,11 +270,11 @@ async def main():
         def check(c, msg):
             print(('ok   ' if c else 'FAIL ') + msg)
             if not c: fails.append(msg)
-        async def page(vw=412, vh=915, lang='en', card=300, **kw):
+        async def page(vw=412, vh=915, lang='en', card=300, extra='', **kw):
             ctx = await b.new_context(viewport={'width': vw, 'height': vh}, device_scale_factor=2, has_touch=True, is_mobile=True, timezone_id='America/Los_Angeles', **kw)
             ctx.on('request', lambda r: foreign.append(r.url) if not r.url.startswith(('file:', 'data:')) else None)
             kc = '' if card is None else f"localStorage.setItem('roadtrip-karte','{card}')"
-            await ctx.add_init_script(f"if(!sessionStorage.x){{sessionStorage.x=1;localStorage.setItem('roadtrip-sprache','{lang}');{kc}}}")
+            await ctx.add_init_script(f"if(!sessionStorage.x){{sessionStorage.x=1;localStorage.setItem('roadtrip-sprache','{lang}');{kc}}};{extra}")
             pg = await ctx.new_page()
             await pg.clock.set_fixed_time(NOON)
             pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
@@ -219,6 +467,8 @@ async def main():
         fh.append(await pg.evaluate("$('opts').open"))
         check(fh == [True, True, True, 'static', True, True, True, False], f'fallback without showModal on the start screen: settings open inline below the link, work, close again {fh}')
         await ctx.close()
+
+        await swipe_down(b, page, check, errs)
 
         check(not foreign, f'no external requests {foreign[:3]}')
         print('errors', errs)
