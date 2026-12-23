@@ -151,6 +151,45 @@ async def main():
         check(not e['home'] and e['follow'] and e['idx'] == await pg.evaluate(at(60.72, -135.05)), f'flag set on a profile without saved card: card screen and following ({e["idx"]})')
         await ctx.close()
 
+        # --- 9. Hinweis „N Karten verpasst“ gilt nur für die aktuelle Lage: nach einer Ortung abseits der Route (andere Etappe) weg,
+        #        ebenso nach Sprachwechsel, Etappenwahl, Startseite und zurück; Tippen darauf springt nie auf eine alte Etappe ---
+        ctx, pg = await page({'roadtrip-karte': '200'})
+        M = "({missed:missed.slice(),pill:!!$('pillMiss'),notice:$('notice').textContent,idx,leg:CARDS[idx][0],follow,ghosts:[...document.querySelectorAll('.pane.ghost .notice')].map(n=>n.textContent)})"
+        async def fix_card(i, ms=900):
+            await pg.evaluate(f"(()=>{{const c=CARDS[{i}],q=placeAt(c[0],c[1]+.4);__geo.fix(q[0],q[1])}})()"); await pg.wait_for_timeout(ms)
+        # Etappe 4 (Fort St. John → Fort Nelson), weg vom Etappenanfang, Karten mehr als 2 km auseinander (cardAt rundet um 1.5 km)
+        base = await pg.evaluate("CARDS.findIndex((c,i)=>c[0]===3&&c[1]>30&&[0,1,2,3].every(k=>CARDS[i+k+1][0]===3&&CARDS[i+k+1][1]-CARDS[i+k][1]>2))")
+        await pg.click('#gps'); await fix_card(base); await fix_card(base + 3)
+        m0 = await pg.evaluate(M)
+        check(m0['pill'] and m0['missed'] == [base + 1, base + 2] and m0['idx'] == base + 3, f'following: two cards passed → "2 cards missed" pill {m0["notice"]!r} {m0["missed"]}')
+        await fix(pg, (40.0, -100.0))      # Kansas: weit weg, nächste Stelle auf einer anderen Etappe
+        m1 = await pg.evaluate(M)
+        check(not m1['follow'] and m1['leg'] != 3 and not m1['pill'] and m1['missed'] == [] and 'missed' not in m1['notice'] and not any('missed' in g for g in m1['ghosts']),
+              f'off-route fix: card of leg {m1["leg"] + 1} shown, no stale missed pill from leg 4 (notice {m1["notice"]!r}, missed {m1["missed"]}, neighbours {m1["ghosts"]})')
+        # dasselbe für die anderen Wege zu einer Karte, ausgehend von einer frischen Liste verpasster Karten auf Etappe 4
+        async def missed_again():
+            await pg.evaluate(f"manual({base}-1);__geo.cur=null"); await pg.wait_for_timeout(300)   # sonst liefert die Nachbildung beim Start wieder Kansas
+            await pg.click('#gps'); await fix_card(base); await fix_card(base + 3)
+            return await pg.evaluate(M)
+        m = await missed_again()
+        await pg.evaluate("setLang('de')"); await pg.wait_for_timeout(300); m2 = await pg.evaluate(M)
+        check(m['pill'] and m2['pill'] and m2['notice'] == '2 Karten verpasst · ansehen' and m2['missed'] == m['missed'], f'language switch: same situation, pill re-translated {m2["notice"]!r}')
+        await pg.evaluate("setLang('en')"); await pg.wait_for_timeout(300)
+        await pg.click('#jumpBtn'); await pg.wait_for_timeout(450); await pg.click('#legs button:nth-child(9)'); await pg.wait_for_timeout(900)
+        m3 = await pg.evaluate(M)
+        check(m3['leg'] == 8 and not m3['pill'] and 'missed' not in m3['notice'], f'leg sheet jump to leg 9: no missed pill from leg 4 ({m3["notice"]!r})')
+        await pg.click('#pillBack'); await pg.wait_for_timeout(1100); m4 = await pg.evaluate(M)
+        check(m4['follow'] and m4['leg'] == 3 and m4['pill'] and m4['missed'] == m['missed'], f'"Back to where you are": following again on leg 4, its missed cards still listed {m4["missed"]} {m4["notice"]!r}')
+        await visibility(pg, 'hidden'); await visibility(pg, 'visible'); await pg.wait_for_timeout(900); m5 = await pg.evaluate(M)
+        ml = await pg.evaluate("missed.map(k=>CARDS[k][0])")
+        check(m5['follow'] and m5['leg'] == 3 and all(x == 3 for x in ml), f'page hidden and shown while following: missed list only for the current leg {ml} ({m5["notice"]!r})')
+        await pg.click('#homeBtn'); await pg.wait_for_timeout(500); await pg.click('#go'); await pg.wait_for_timeout(700); m6 = await pg.evaluate(M)
+        check(m6['leg'] == 3 and m6['missed'] == m['missed'], f'home and back to the same card: same situation, same missed cards {m6["missed"]} ({m6["notice"]!r})')
+        # erzwungener Zustand: letzte Position unbekannt bzw. abseits, aber noch verpasste Karten → keine Etappe sonst zeigt den Hinweis
+        await pg.evaluate("here={leg:0,km:5,d:200}"); await pg.evaluate("manual(CARDS.findIndex(c=>c[0]===12))"); await pg.wait_for_timeout(700); m7 = await pg.evaluate(M)
+        check(not m7['pill'] and 'missed' not in m7['notice'] and not any('missed' in g for g in m7['ghosts']), f'(forced) position off route, card on another leg: no missed pill ({m7["notice"]!r}, neighbours {m7["ghosts"]})')
+        await ctx.close()
+
         print('errors', errs)
         print('FAILS', fails)
         await b.close()

@@ -26,8 +26,12 @@ html.dark{--ink:#E8E1D0;--soft:#B7BCB6;--paper:#1B2130;--acc:#93C7D5;
 @property --pinBg{syntax:"<color>";inherits:true;initial-value:#2F6F84}@property --pinInk{syntax:"<color>";inherits:true;initial-value:#FAF8F2}
 @property --rule{syntax:"<color>";inherits:true;initial-value:#22313a22}@property --shade{syntax:"<color>";inherits:true;initial-value:#22313a2e}
 html.fade{transition:--ink .7s ease,--soft .7s ease,--paper .7s ease,--paper0 .7s ease,--acc .7s ease,--sheet .7s ease,--edge .7s ease,--btn .7s ease,--btn2 .7s ease,--catInk .7s ease,--sel .7s ease,--selInk .7s ease,--pinBg .7s ease,--pinInk .7s ease,--rule .7s ease,--shade .7s ease}
+/* Schrift für die ganze Seite: Handschrift (Vorgabe) oder Druckschrift, Umschalten = data-schrift="druck" an <html>. Alles erbt --font.
+   Die Druckschrift wirkt bei gleicher Pixelgröße viel größer (Caveat ist klein und schmal): alle Schriftgrößen sind deshalb calc(…*var(--k)) */
+:root{--hand:Caveat,"Segoe Print",cursive;--print:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;--font:var(--hand);--k:1}
+html[data-schrift="druck"]{--font:var(--print);--k:.75}
 *{box-sizing:border-box}html,body{min-height:100%;margin:0}
-body{background:var(--paper);color:var(--ink);font-family:Caveat,"Segoe Print",cursive;display:flex;flex-direction:column;align-items:center;text-align:center;padding:14px 22px 40px;position:relative;overflow-x:clip}
+body{background:var(--paper);color:var(--ink);font-family:var(--font);display:flex;flex-direction:column;align-items:center;text-align:center;padding:14px 22px 40px;position:relative;overflow-x:clip}
 /* Waagerecht nie breiter als der Bildschirm, auch nicht, während Karten hinein- und hinausgleiten (sonst zoomt Chrome auf Android heraus) */
 html{overflow-x:hidden}
 button{font:inherit;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -38,6 +42,9 @@ path.l{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-
 // Darstellung so früh wie möglich: „dunkel“ fest eingestellt gilt sofort. Automatisch entscheidet paint() nach dem Sonnenstand (theme()).
 try{if(localStorage.getItem("roadtrip-darstellung")==="dunkel"){document.documentElement.classList.add("dark");
  document.querySelector('meta[name="theme-color"]').content="#1B2130";document.querySelector('meta[name="color-scheme"]').content="dark"}}catch(e){}
+// Ebenso Schrift und Textgröße: gelten schon beim ersten Bild (Startseite eingeschlossen), nicht erst, wenn das Skript unten läuft
+try{const R=document.documentElement,s=localStorage.getItem("roadtrip-schrift"),g=localStorage.getItem("roadtrip-groesse");
+ if(s==="druck")R.setAttribute("data-schrift",s);if(g==="gross"||g==="sehrgross")R.setAttribute("data-groesse",g)}catch(e){}
 </script></head><body>
 
 <style>
@@ -47,7 +54,7 @@ try{if(localStorage.getItem("roadtrip-darstellung")==="dunkel"){document.documen
 /* Dunkle Darstellung bei Tag, Morgen oder Abend (fest eingestellt): das Bild behält seinen Papiergrund und läuft unten weich ins Dunkel aus */
 html.dark .art[data-ph]:not([data-ph="3"]){background:linear-gradient(#FAF8F2,#FAF8F2 calc(100% - 34px),#FAF8F200)}
 .art svg{display:block;width:100%;height:290px}
-h1{font-size:27px;margin:0;font-weight:700}
+h1{font-size:calc(27px*var(--k));margin:0;font-weight:700}
 /* Der Titel steht auf dem Himmel des Bildes: seine Farbe richtet sich nach dem Bild (Nacht = hell), nicht nach der Darstellung */
 h1 button{background:none;border:0;padding:0;font-weight:700;color:#22313A}
 .night h1 button{color:#FAF8F2}
@@ -58,20 +65,23 @@ h1 button{background:none;border:0;padding:0;font-weight:700;color:#22313A}
 <style>
 #home{display:none;flex-direction:column;align-items:center;padding-top:268px}
 .home #home{display:flex}.home #card{display:none}.home h1{visibility:hidden}
-#home .big{font-size:clamp(46px,17vw,92px);line-height:.92;font-weight:700;margin:0 0 1vh}
-#home .sub{font-size:clamp(21px,6.4vw,32px);color:var(--soft);margin:0 0 3vh;line-height:1.1}
-#home .go{font-size:clamp(30px,10.5vw,52px);font-weight:700;padding:.3vh 46px .8vh;border:3px solid var(--edge);border-radius:60px;background:var(--btn);margin-top:1.5vh}
-#home .gps{font-size:clamp(24px,7.5vw,32px);margin-top:2.5vh}
+/* Startseite: unten weniger Rand, damit sie mit dem Einstellungs-Link auch auf Deutsch bei 412×915 ohne Scrollen passt */
+body.home{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+#home .big{font-size:calc(clamp(46px,17vw,92px)*var(--k));line-height:.92;font-weight:700;margin:0 0 1vh}
+#home .sub{font-size:calc(clamp(21px,6.4vw,32px)*var(--k));color:var(--soft);margin:0 0 3vh;line-height:1.1}
+#home .go{font-size:calc(clamp(30px,10.5vw,52px)*var(--k));font-weight:700;padding:.3vh 46px .8vh;border:3px solid var(--edge);border-radius:60px;background:var(--btn);margin-top:1.5vh}
+#home .gps{font-size:calc(clamp(24px,7.5vw,32px)*var(--k));margin-top:2.5vh}
 .pin{display:inline-flex;align-items:center;gap:8px;font-weight:700;color:var(--pinInk);background:var(--pinBg);border:3px solid var(--pinBg);border-radius:30px;padding:1px 26px 4px}
 .pin svg{width:.8em;height:.8em;flex:none}
 .pin.on{background:none;color:var(--acc)}
-#home .how{font-size:22px;color:var(--soft);max-width:320px;margin:3vh auto 0;line-height:1.15}
-/* Sprache: eine leise Zeile unter dem Hinweis, die gewählte fett */
-#home .lang{display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--soft);margin:1vh 0 0}
-#home .lang button{background:none;border:0;color:inherit;font-size:22px;min-height:44px;padding:0 12px 3px}
+#home .how{font-size:calc(22px*var(--k));color:var(--soft);max-width:320px;margin:3vh auto 0;line-height:1.15}
+/* Sprache: eine leise Zeile unter dem Hinweis, die gewählte fett; darunter die Einstellungen (dasselbe Blatt wie unter der Karte) */
+#home .lang{display:flex;align-items:center;justify-content:center;font-size:calc(22px*var(--k));color:var(--soft);margin:1vh 0 0}
+#home .lang button,#home .hset button{background:none;border:0;color:inherit;font-size:calc(22px*var(--k));min-height:44px;padding:0 12px 3px}
 #home .lang button[aria-pressed="true"]{font-weight:700}
+#home .hset{display:flex;justify-content:center;margin:0;color:var(--soft)}
 /* Offline: eine leise Zeile, erst sichtbar, wenn die Seite wirklich im Speicher des Handys liegt */
-#home .ready{font-size:20px;color:var(--soft);max-width:320px;margin:1.5vh auto 0;line-height:1.15;text-wrap:balance}
+#home .ready{font-size:calc(20px*var(--k));color:var(--soft);max-width:320px;margin:1.5vh auto 0;line-height:1.15;text-wrap:balance}
 </style>
 <div id="home">
   <p class="big" data-t="big" data-h>Roadtrip<br>Cards</p>
@@ -81,6 +91,7 @@ h1 button{background:none;border:0;padding:0;font-weight:700;color:#22313A}
   <p class="how" data-t="how">Flip forward and back along the route – or let it show the card for where you are.</p>
   <p class="ready" id="readyHome" data-t="ready" hidden>Saved on this phone. Works without signal.</p>
   <p class="lang"><button data-sprache="en" lang="en">English</button><span aria-hidden="true">·</span><button data-sprache="de" lang="de">Deutsch</button></p>
+  <p class="hset"><button type="button" id="optsHome" aria-haspopup="dialog" data-t="opts">Settings</button></p>
 </div>
 
 <style>
@@ -93,18 +104,27 @@ h1 button{background:none;border:0;padding:0;font-weight:700;color:#22313A}
 .slid #card>#gps,.slid #card>#stat,.slid #card>.lnks{opacity:0;transition-duration:.12s}
 .now #card>#gps,.now #card>#stat,.now #card>.lnks{transition:none}
 body:not(.home){touch-action:pan-y pinch-zoom}
-.day{font-size:22px;color:var(--soft);line-height:1.1}
-.leg{font-size:27px;font-weight:700;line-height:1.05;margin-bottom:2px}
+.day{font-size:calc(22px*var(--k));color:var(--soft);line-height:1.1}
+.leg{font-size:calc(27px*var(--k));font-weight:700;line-height:1.05;margin-bottom:2px}
+/* Pfeil zwischen zwei Orten (Routenzeile, Etappenliste, Statuszeile): Caveat und die Druckschrift haben kein „→“, es käme aus einer Systemschrift.
+   Darum gezeichnet, 1em breit wie der frühere Ersatzpfeil (gleiche Umbrüche), flacher als die Zeile (gleiche Höhe). Der unsichtbare Text „→“ bleibt fürs Vorlesen und Kopieren. */
+.arw svg{width:1em;height:.6em;vertical-align:-.07em;overflow:visible;fill:none;stroke:currentColor;stroke-width:var(--aw,1.75);stroke-linecap:round;stroke-linejoin:round}
+.leg,#legs button.cur{--aw:2.3}
+html[data-schrift="druck"] .arw svg{vertical-align:-.03em}
+.arw>.sr{display:inline-block;width:1px;height:1px;margin-right:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .strip{width:100%;max-width:340px;height:38px;overflow:visible;display:block;margin:0 auto}
-.where{font-size:21px;color:var(--soft);margin:-2px 0 10px}
-.cat{display:inline-block;font-size:22px;font-weight:700;color:var(--catInk);background:var(--wash);border-radius:40px 28px 44px 30px/30px 44px 28px 40px;padding:1px 18px 3px;transform:rotate(-1.5deg)}
-h2{font-size:40px;line-height:1;margin:8px 0 8px;font-weight:700}
+.where{font-size:calc(21px*var(--k));color:var(--soft);margin:-2px 0 10px}
+.cat{display:inline-block;font-size:calc(22px*var(--k));font-weight:700;color:var(--catInk);background:var(--wash);border-radius:40px 28px 44px 30px/30px 44px 28px 40px;padding:1px 18px 3px;transform:rotate(-1.5deg)}
+h2{font-size:calc(40px*var(--k));line-height:1;margin:8px 0 8px;font-weight:700}
 /* Fließtext; Größe und Schrift aus den Einstellungen, fit() verkleinert bei Bedarf */
 :root{--fs:26px}
 html[data-groesse="gross"]{--fs:30px}
 html[data-groesse="sehrgross"]{--fs:34px}
 .text{font-size:var(--fs);line-height:1.16;max-width:350px;margin:0 auto;font-weight:500}
-html[data-schrift="druck"] .text{font-family:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;font-weight:400;font-size:calc(var(--fs)*.74);line-height:1.4}
+html[data-schrift="druck"] .text{font-weight:400;font-size:calc(var(--fs)*.74);line-height:1.4}
+/* Druckschrift: mehrzeilige Texte brauchen mehr Zeilenabstand als die Handschrift */
+html[data-schrift="druck"] :is(h2,.leg,#home .sub,#home .how,#home .ready,#stat,#optReady,#legs button,.notice .pill,#optsBody .opt.tog>.tl){line-height:1.22}
+html[data-schrift="druck"] .opt .seg button{line-height:1.22}
 .home .art svg{height:290px!important}
 .pop{animation:pop .3s cubic-bezier(.3,1.5,.5,1)}
 @keyframes pop{from{transform:scale(.94);opacity:0}to{transform:none;opacity:1}}
@@ -112,16 +132,16 @@ html[data-schrift="druck"] .text{font-family:"Iowan Old Style","Palatino Linotyp
 body:not(.home){padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-content:center;align-items:center;gap:10px;padding:16px max(14px,env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-right));background:linear-gradient(to bottom,var(--paper0),var(--paper) 7px)}
 .home .nav{display:none}
-.nav>button{flex:1 1 0;max-width:160px;min-width:0;min-height:48px;font-size:30px;font-weight:700;line-height:1;background:var(--btn);border:2.5px solid var(--edge);border-radius:30px;padding:2px 10px 5px;white-space:nowrap}
+.nav>button{flex:1 1 0;max-width:160px;min-width:0;min-height:48px;font-size:calc(30px*var(--k));font-weight:700;line-height:1;background:var(--btn);border:2.5px solid var(--edge);border-radius:30px;padding:2px 10px 5px;white-space:nowrap}
 .nav>button:disabled{opacity:.3}
-#gps{font-size:28px;margin-top:22px}
-#stat{font-size:22px;color:var(--soft);min-height:26px;margin:8px auto 0;max-width:340px;line-height:1.12}
+#gps{font-size:calc(28px*var(--k));margin-top:22px}
+#stat{font-size:calc(22px*var(--k));color:var(--soft);min-height:26px;margin:8px auto 0;max-width:340px;line-height:1.12}
 /* Etappenliste und Einstellungen: zwei leise Textlinks in einer Zeile unter der Karte, sie öffnen ein Blatt von unten über der abgedunkelten Seite */
-#card>.lnks{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;margin:20px auto 0;font-size:22px;color:var(--soft)}
-.lnks>.lnk{padding:9px 14px;min-height:44px;font-size:22px;color:var(--soft);background:none;border:0;-webkit-tap-highlight-color:transparent}
+#card>.lnks{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;margin:20px auto 0;font-size:calc(22px*var(--k));color:var(--soft)}
+.lnks>.lnk{padding:9px 14px;min-height:44px;font-size:calc(22px*var(--k));color:var(--soft);background:none;border:0;-webkit-tap-highlight-color:transparent}
 .lnks>.dot{padding:0 2px}
 .sheet:not([open]){display:none}
-.sheet{position:static;padding:0;margin:20px 0 0;width:100%;max-width:none;border:0;background:none;color:var(--ink);font-size:22px}
+.sheet{position:static;padding:0;margin:20px 0 0;width:100%;max-width:400px;border:0;background:none;color:var(--ink);font-size:calc(22px*var(--k))}
 .sheet.modal{position:fixed;inset:auto 0 0 0;margin:0 auto;width:100%;max-width:440px;max-height:85vh;max-height:85dvh;display:flex;flex-direction:column;overflow:hidden;
  background:var(--sheet);border:2.5px solid var(--edge);border-bottom:0;border-radius:30px 36px 0 0/28px 34px 0 0;box-shadow:0 -8px 28px var(--shade)}
 .sheet.modal:not([open]){display:none}
@@ -129,7 +149,7 @@ body:not(.home){padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 html.dark .sheet::backdrop{background:#080b12b3}
 .sheetTop{display:flex;align-items:center;gap:8px;padding:10px 10px 2px}
 .sheetTop::before{content:"";width:48px;flex:none}
-.sheetTop h3{flex:1;margin:0;font-size:27px;font-weight:700;line-height:1.05}
+.sheetTop h3{flex:1;margin:0;font-size:calc(27px*var(--k));font-weight:700;line-height:1.05}
 .sheetX{display:flex;align-items:center;justify-content:center;flex:none;width:48px;height:48px;padding:0;border:2.5px solid var(--edge);border-radius:50%;background:var(--btn2)}
 .sheetX svg{width:24px;height:24px}
 .sheet:not(.modal) .sheetTop{display:none}
@@ -148,22 +168,24 @@ html.lock{overflow:hidden}html.gutter{scrollbar-gutter:stable}
 /* Einstellungen: Zeilen mit Knopfgruppen */
 #optsBody{display:flex;flex-direction:column;gap:14px;margin:8px auto 0;width:min(100vw - 44px,360px)}
 .opt{display:flex;flex-direction:column;align-items:stretch;gap:6px}
-.opt>span{font-size:22px;color:var(--soft)}
+.opt>span{font-size:calc(22px*var(--k));color:var(--soft)}
 .opt .seg{display:flex;gap:6px}
-.opt .seg button{flex:1 1 0;min-height:48px;font-size:22px;font-weight:700;line-height:1.05;background:var(--btn);border:2px solid var(--edge);border-radius:24px;padding:2px 6px 5px}
+.opt .seg button{flex:1 1 0;min-height:48px;font-size:calc(22px*var(--k));font-weight:700;line-height:1.05;background:var(--btn);border:2px solid var(--edge);border-radius:24px;padding:2px 6px 5px}
 .opt .seg button[aria-pressed="true"]{background:var(--sel);border-color:var(--sel);color:var(--selInk)}
 /* Darstellung: „Automatisch“ über die ganze Breite, darunter „Hell“ und „Dunkel“ */
 .opt .seg.wrap{flex-wrap:wrap}.opt .seg.wrap>button:first-child{flex-basis:100%}
-.opt .serif{font-family:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;font-size:17px;font-weight:400}
+/* Die beiden Schriftknöpfe zeigen immer ihre eigene Schrift, unabhängig von der gewählten (Größe wie in der jeweiligen Schrift überall sonst) */
+html .opt .seg button[data-schrift="hand"]{font-family:var(--hand);font-size:22px;line-height:1.05}
+html .opt .seg button[data-schrift="druck"]{font-family:var(--print);font-size:calc(22px*.75);line-height:1.22}
 #legs{display:flex;flex-direction:column;gap:6px;margin-top:10px}
-#legs button{background:none;border:0;border-bottom:2px solid var(--rule);font-size:23px;padding:3px 0 5px;line-height:1.05}
+#legs button{background:none;border:0;border-bottom:2px solid var(--rule);font-size:calc(23px*var(--k));padding:3px 0 5px;line-height:1.05}
 #legs button.cur{font-weight:700;border-bottom-color:var(--edge)}
-#legs small{color:var(--soft);font-size:19px}
+#legs small{color:var(--soft);font-size:calc(19px*var(--k))}
 /* ---- Hinweise (verpasste Karten, zurück zum Standort), Vorlese-Knopf, Schalter für Ton und Vorlesen ---- */
 .notice{display:flex;justify-content:center;margin:6px 0 12px}
 .notice:empty{display:none}
 .notice .pillRow{display:inline-flex;gap:8px;align-items:center;max-width:100%}
-.notice .pill{display:inline-flex;align-items:center;gap:8px;min-height:48px;font-size:23px;font-weight:700;line-height:1.05;color:var(--ink);background:var(--wash);border:2.5px solid var(--edge);border-radius:28px 34px 30px 36px/34px 28px 36px 30px;padding:2px 18px 5px 14px;text-align:left}
+.notice .pill{display:inline-flex;align-items:center;gap:8px;min-height:48px;font-size:calc(23px*var(--k));font-weight:700;line-height:1.05;color:var(--ink);background:var(--wash);border:2.5px solid var(--edge);border-radius:28px 34px 30px 36px/34px 28px 36px 30px;padding:2px 18px 5px 14px;text-align:left}
 .notice .back{color:var(--acc);background:var(--btn2);border-color:var(--acc)}
 .notice .pill svg{width:24px;height:24px;flex:none}
 .notice .pillX{width:48px;padding:0;justify-content:center;background:var(--btn2);border-radius:50%}
@@ -176,8 +198,8 @@ html.dark .cat,html.dark .notice .pill:not(.back):not(.pillX){background:#343C4A
 #optsBody .opt.tog input:checked+.tg{background:var(--acc);border-color:var(--acc)}
 #optsBody .opt.tog input:checked+.tg::after{background:var(--paper);transform:translateX(23px)}
 #optsBody .opt.tog input:focus-visible+.tg{outline:3px solid var(--acc);outline-offset:3px}
-#optsBody .opt.tog>.tl{flex:1;font-size:23px;color:var(--ink);text-align:left;line-height:1.1}
-#optReady{font-size:19px;line-height:1.15;color:var(--soft);max-width:360px;margin:20px auto 0}
+#optsBody .opt.tog>.tl{flex:1;font-size:calc(23px*var(--k));color:var(--ink);text-align:left;line-height:1.1}
+#optReady{font-size:calc(19px*var(--k));line-height:1.15;color:var(--soft);max-width:360px;margin:20px auto 0}
 </style>
 <div id="card">
   <div class="pane" id="pane">
@@ -196,16 +218,17 @@ html.dark .cat,html.dark .notice .pill:not(.back):not(.pillX){background:#343C4A
   <button id="gps" class="pin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C7 15 5 12 5 9a7 7 0 0 1 14 0c0 3-2 6-7 12Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="9" r="2.3" fill="currentColor"/></svg><span id="gpsT">Where are we?</span></button>
   <div id="stat" role="status"></div>
   <div class="lnks"><button type="button" class="lnk" id="jumpBtn" aria-haspopup="dialog" data-t="jump">Choose a leg</button><span class="dot" aria-hidden="true">·</span><button type="button" class="lnk" id="optsBtn" aria-haspopup="dialog" data-t="opts">Settings</button></div>
-  <dialog class="sheet" id="jump" aria-labelledby="jumpH"><div class="sheetTop"><h3 id="jumpH" data-t="jump">Choose a leg</h3><button type="button" class="sheetX" data-ta="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div><div class="sheetBody"><div id="legs"></div></div></dialog>
-  <dialog class="sheet" id="opts" aria-labelledby="optsH"><div class="sheetTop"><h3 id="optsH" data-t="opts">Settings</h3><button type="button" class="sheetX" data-ta="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div><div class="sheetBody"><div id="optsBody">
+</div>
+<!-- Die Blätter liegen außerhalb von #card: so öffnen die Einstellungen auch von der Startseite aus (dort ist #card ausgeblendet) -->
+<dialog class="sheet" id="jump" aria-labelledby="jumpH"><div class="sheetTop"><h3 id="jumpH" data-t="jump">Choose a leg</h3><button type="button" class="sheetX" data-ta="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div><div class="sheetBody"><div id="legs"></div></div></dialog>
+<dialog class="sheet" id="opts" aria-labelledby="optsH"><div class="sheetTop"><h3 id="optsH" data-t="opts">Settings</h3><button type="button" class="sheetX" data-ta="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div><div class="sheetBody"><div id="optsBody">
     <div class="opt" id="optLang"><span id="optLangL">Sprache · Language</span><div class="seg" role="group" aria-labelledby="optLangL"><button data-sprache="en" lang="en">English</button><button data-sprache="de" lang="de">Deutsch</button></div></div>
     <div class="opt" id="optTextSize"><span id="optTextSizeL" data-t="size">Text size</span><div class="seg" role="group" aria-labelledby="optTextSizeL"><button data-groesse="normal" data-t="sNormal">normal</button><button data-groesse="gross" data-t="sGross">large</button><button data-groesse="sehrgross" data-t="sSehr">very large</button></div></div>
-    <div class="opt" id="optTextFont"><span id="optTextFontL" data-t="font">Font</span><div class="seg" role="group" aria-labelledby="optTextFontL"><button data-schrift="hand" data-t="hand">Handwriting</button><button data-schrift="druck" class="serif" data-t="druck">Print</button></div></div>
+    <div class="opt" id="optTextFont"><span id="optTextFontL" data-t="font">Font</span><div class="seg" role="group" aria-labelledby="optTextFontL"><button data-schrift="hand" data-t="hand">Handwriting</button><button data-schrift="druck" data-t="druck">Print</button></div></div>
     <div class="opt" id="optLook"><span id="optLookL" data-t="look">Appearance</span><div class="seg wrap" role="group" aria-labelledby="optLookL"><button data-darstellung="auto" data-t="lAuto">Automatic (dark at night)</button><button data-darstellung="hell" data-t="lLight">Light</button><button data-darstellung="dunkel" data-t="lDark">Dark</button></div></div>
   </div><p id="optReady" data-t="ready" hidden>Saved on this phone. Works without signal.</p></div></dialog>
-</div>
 <script>
-// Einstellungen für den Kartentext: Schriftgröße und Schriftart, gemerkt im Gerät
+// Einstellungen: Textgröße (nur der Kartentext) und Schrift (die ganze Seite, siehe --font/--k), gemerkt im Gerät
 (function(){const R=document.documentElement,
  O={groesse:["roadtrip-groesse",["normal","gross","sehrgross"]],schrift:["roadtrip-schrift",["hand","druck"]]};
  function set(k,v,keep){const o=O[k];if(o[1].indexOf(v)<0)v=o[1][0];R.setAttribute("data-"+k,v);
@@ -237,17 +260,31 @@ function fitCore(o){const T=o.T,H=o.H,S=o.S,B=document.getElementById("bar");
   vb="0 "+y0+" 390 "+(290-y0);par="xMidYMin slice"}
  // Attribute nur bei Änderung setzen: sonst malt der Browser das gefilterte Bild neu
  setA(S,"viewBox",vb);setA(S,"preserveAspectRatio",par);
- while(!fits()&&t>30){t=Math.max(30,t-2);H.style.fontSize=t+"px"}
+ // Titel bis 30px (Druckschrift: entsprechend kleiner, ihre Größen sind mit --k skaliert)
+ const tMin=30*(parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--k"))||1);
+ while(!fits()&&t>tMin){t=Math.max(tMin,t-2);H.style.fontSize=t+"px"}
  while(!fits()&&f>floor){f--;T.style.fontSize=f+"px"}}
 function fit(){const g=id=>document.getElementById(id),T=g("text"),H=g("title"),S=g("scene"),C=g("card"),B=g("bar");
  if(!T||!S||!C||!B)return;
  if(document.body.classList.contains("home")){setA(S,"viewBox","0 0 390 290");setA(S,"preserveAspectRatio","xMidYMax slice");return}
  C.style.paddingTop="";PAD0=parseFloat(getComputedStyle(C).paddingTop);fitGen++;
  fitCore({T:T,H:H,S:S,pad:v=>C.style.paddingTop=v===""?"":v+"px"});
- // „Wo sind wir?“ nie halb im weichen Rand der Blätterleiste: dann ganz unter die Leiste schieben
- const G=g("gps");if(G){G.style.marginTop="";let y=0,e=G;while(e){y+=e.offsetTop;e=e.offsetParent}
-  const bt=window.innerHeight-B.offsetHeight,edge=bt+9;if(y<edge&&y>bt-G.offsetHeight/2)G.style.marginTop=(parseFloat(getComputedStyle(G).marginTop)+edge-y+2)+"px"}
+ tail();
  if(typeof prepSoon==="function")prepSoon()}
+// Unter der Karte nie etwas halb unter der Blätterleiste: „Wo sind wir?“ und die Zeile „Etappe wählen · Einstellungen“ stehen im ersten Bild
+// entweder ganz über dem weichen Rand der Leiste oder ganz darunter (dann erreicht man sie durch Scrollen, die Zeile immer direkt unter „Wo sind wir?“).
+// Fehlt nur ein Stück, rückt das Element näher an das, was darüber steht (nie näher als 10px); sonst ganz unter die Leiste.
+// Ändert nur Abstände unter der Karte: Kartentext, Kopfbild und vorbereitete Nachbarn bleiben, wie fit() sie eingepasst hat.
+// Läuft nach jedem fit() und wenn die Statuszeile (beim Mitfahren) ihre Höhe ändert.
+function tail(){const g=id=>document.getElementById(id),B=g("bar"),G=g("gps"),S=g("stat"),X=g("text"),L=document.querySelector("#card>.lnks");
+ if(!B||!G||!S||!X||!L)return;G.style.marginTop=L.style.marginTop="";if(document.body.classList.contains("home"))return;
+ const y=e=>{let v=0;while(e){v+=e.offsetTop;e=e.offsetParent}return v},bt=window.innerHeight-B.offsetHeight,edge=bt+9,
+  snap=(e,above)=>{const t=y(e),b=t+e.offsetHeight,m=parseFloat(getComputedStyle(e).marginTop)||0,need=b-bt+1;
+   if(b<=bt||t>=edge)return 0;
+   if(need<=t-above-10){e.style.marginTop=(m-need)+"px";return 0}
+   e.style.marginTop=(m+edge+2-t)+"px";return 1};
+ if(snap(G,y(X)+X.offsetHeight))return;
+ snap(L,S.textContent?y(S)+S.offsetHeight:y(G)+G.offsetHeight)}
 addEventListener("resize",()=>fit());document.getElementById("homeBtn").addEventListener("click",()=>setTimeout(fit));addEventListener("orientationchange",()=>setTimeout(fit,200));
 try{document.fonts&&document.fonts.ready.then(()=>fit())}catch(e){}
 </script>
@@ -259,6 +296,9 @@ const CARDS=/*CARDS*/;
 // Rubriken: CAT.de / CAT.en
 const CAT=/*CAT*/;
 const WASH=["#CFE4EA","#D7E6DD","#DCE3EE","#EFE6CC","#CFE0E6","#D9E8E4"];
+// „A → B“ für jede Stelle mit Pfeil: der Pfeil ist gezeichnet (keine der beiden Schriften hat „→“), als HTML einzusetzen
+const ARW='<span class="arw"><svg viewBox="0 0 24 14.4" aria-hidden="true" focusable="false"><path d="M4.1 7.9C8.4 7.3 13.5 6.9 21.1 7.2M16.7 3.2C18.3 4.6 19.8 5.9 21.3 7.2C19.8 8.5 18.2 9.9 16.4 11.6"/></svg><span class="sr">→</span></span>',
+ route=L=>L.a+" "+ARW+" "+L.b;
 // ---- Sprache: alles Sichtbare kommt aus TX, gemerkt im Gerät, Englisch als Vorgabe ----
 const TX={
  de:{title:"Roadtrip-Karten",big:"Roadtrip-<br>Karten",sub:CARDS.length+" Kuriositäten zwischen<br>Seattle, Alaska und dem Yukon",go:"Los geht’s",where:"Wo sind wir?",
@@ -266,7 +306,7 @@ const TX={
   seek:"Suche Standort …",paused:"Mitfahren pausiert. Tippt auf „Wo sind wir?“, um zum Standort zurückzuspringen.",
   denied:"Der Standort ist nicht freigegeben. Erlaubt die Ortung für diese Seite oder blättert einfach selbst.",
   noPos:"Der Standort lässt sich gerade nicht bestimmen. Blättert einfach selbst oder wählt die Etappe.",
-  off:(d,L)=>"Ihr seid gerade etwa "+d+" km von der Route entfernt. Die nächstgelegene Stelle liegt auf der Etappe "+L.a+" → "+L.b+".",
+  off:(d,L)=>"Ihr seid gerade etwa "+d+" km von der Route entfernt. Die nächstgelegene Stelle liegt auf der Etappe "+route(L)+".",
   at:(km,w)=>"Ihr seid bei km "+km+" ("+w+").",last:" Das war die letzte Karte dieser Etappe.",nextIn:n=>" Nächste Karte in "+n+" km.",
   jump:"Etappe wählen",opts:"Einstellungen",ready:"Auf diesem Handy gespeichert. Läuft auch ohne Netz.",size:"Schriftgröße",sNormal:"normal",sGross:"groß",sSehr:"sehr groß",font:"Schrift",hand:"Handschrift",druck:"Druckschrift",
   look:"Darstellung",lAuto:"Automatisch (nachts dunkel)",lLight:"Hell",lDark:"Dunkel",
@@ -279,7 +319,7 @@ const TX={
   seek:"Finding your location …",paused:"Riding along is paused. Tap “Where are we?” to jump back to where you are.",
   denied:"Location access is not allowed. Allow it for this page, or just flip through by hand.",
   noPos:"Your location can’t be found right now. Just flip through by hand or choose the leg.",
-  off:(d,L)=>"You are about "+d+" km from the route right now. The nearest point is on the leg "+L.a+" → "+L.b+".",
+  off:(d,L)=>"You are about "+d+" km from the route right now. The nearest point is on the leg "+route(L)+".",
   at:(km,w)=>"You are at km "+km+" ("+w+").",last:" That was the last card of this leg.",nextIn:n=>" Next card in "+n+" km.",
   jump:"Choose a leg",opts:"Settings",ready:"Saved on this phone. Works without signal.",size:"Text size",sNormal:"normal",sGross:"large",sSehr:"very large",font:"Font",hand:"Handwriting",druck:"Print",
   look:"Appearance",lAuto:"Automatic (dark at night)",lLight:"Light",lDark:"Dark",
@@ -308,7 +348,8 @@ function sun(){const j=(TV*37%25)-12;let x,y,r=22,col,op=.88;
  if(PH===0){x=44+90*PT;y=178-92*PT;r=30-8*PT;col=mix("#F3B79A","#F6E7B4",PT)}
  else if(PH===1){x=130+140*PT;y=52+36*Math.pow(2*PT-1,2);col="#F6E7B4"}
  else if(PH===2){x=268+82*PT;y=88+96*PT;r=22+12*PT;col=mix("#F4CF8E","#E98058",PT)}
- else{x=70+250*PT;y=44+30*Math.pow(2*PT-1,2);return '<circle cx="'+f0(x+j)+'" cy="'+f0(y)+'" r="17" fill="#F4EFD8" fill-opacity=".95"/><circle cx="'+f0(x+j+7)+'" cy="'+f0(y-4)+'" r="14" fill="#3E4E78" fill-opacity=".55"/>'}
+ // Mond: nie in der Mitte, dort steht der helle Titel „Roadtrip Cards“ (erste Nachthälfte links, zweite rechts)
+ else{x=PT<.5?49+68*PT:269+68*PT;y=44+30*Math.pow(2*PT-1,2);return '<circle cx="'+f0(x+j)+'" cy="'+f0(y)+'" r="17" fill="#F4EFD8" fill-opacity=".95"/><circle cx="'+f0(x+j+7)+'" cy="'+f0(y-4)+'" r="14" fill="#3E4E78" fill-opacity=".55"/>'}
  return '<circle cx="'+f0(x+j)+'" cy="'+f0(y)+'" r="'+f0(r)+'" fill="'+col+'" fill-opacity="'+op+'"/>'}
 // Bergkette: zackig oder (smooth) als Hügelzug
 function ridge(seed,base,amp,step,bot,smooth,x0,x1){const r=rng(seed+TV*101),p=[];x0=x0??-10;x1=x1??400;
@@ -491,7 +532,7 @@ function strip(leg,km){const L=LEGS[leg],x=k=>14+312*k/L.km,y=k=>19+3*Math.sin(k
 // Kartentext in einen Kartenbereich schreiben (sichtbare Karte oder vorbereiteter Nachbar)
 function fill(P,i){const c=CARDS[i],L=LEGS[c[0]],q=s=>P.querySelector(s),tx=ct(c);
  q(".day").textContent=T("day")(c[0]+1,LEGS.length,legDate(L));
- q(".leg").textContent=L.a+" → "+L.b;
+ q(".leg").innerHTML=route(L);
  const st=strip(c[0],c[1]),sv=q(".strip");if(sv._h!==st){sv._h=st;sv.innerHTML=st}
  q(".where").textContent=T("km")(c[1],L.km,near(c[0],c[1]));
  q(".cat").textContent=CAT[LANG][c[2]];q("h2").textContent=tx[0];q(".text").textContent=tx[1]}
@@ -524,13 +565,14 @@ function locate(lat,lon,now){const all=project(lat,lon),min=Math.min(...all.map(
 function cardAt(leg,km){let r=-1,first=-1;CARDS.forEach((c,i)=>{if(c[0]===leg){if(first<0)first=i;if(c[1]<=km+1.5)r=i}});return r<0?first:r}
 function nextAfter(leg,km){for(const c of CARDS)if(c[0]===leg&&c[1]>km+1.5)return c[1]-km;return null}
 
-// Statuszeile: als Funktion gemerkt, damit sie beim Sprachwechsel neu geschrieben werden kann
-let statF=null;function stat(f){statF=f||null;$("stat").textContent=f?f():""}
+// Statuszeile: als Funktion gemerkt, damit sie beim Sprachwechsel neu geschrieben werden kann (HTML: die Texte kommen aus TX, „abseits“ enthält den Pfeil)
+let statF=null;function stat(f){statF=f||null;$("stat").innerHTML=f?f():"";tail()}
 function stripNow(){const st=strip(CARDS[idx][0],CARDS[idx][1]),sv=$("strip");if(sv._h!==st){sv._h=st;sv.innerHTML=st}}
 function onPos(p){const o=locate(p.coords.latitude,p.coords.longitude,new Date());here=o;setPos(p.coords.latitude,p.coords.longitude);paint();
  const L=LEGS[o.leg];
  if(o.d>80){stat(()=>T("off")(Math.round(o.d/10)*10,L));
-  if(follow){follow=false;show(cardAt(o.leg,o.km),true);stop()}return}
+  // abseits: verpasste Karten gehören zu einer Strecke, auf der ihr gerade nicht seid (show() leert die Liste nicht wie arrive())
+  if(follow){follow=false;missed=[];show(cardAt(o.leg,o.km),true);stop()}return}
  const n=nextAfter(o.leg,o.km);
  stat(()=>T("at")(Math.round(o.km),near(o.leg,Math.round(o.km)))+(n===null?T("last"):T("nextIn")(Math.max(1,Math.round(n)))));
  if(follow){const t=cardAt(o.leg,o.km);if(t!==idx)arrive(t);else{cuePos=true;stripNow()}}
@@ -598,9 +640,9 @@ function cueShown(){if(!missed)return;
  if(missed.length){if(idx===missed[missed.length-1])missed=[];else{const k=missed.indexOf(idx);if(k>=0)missed.splice(k,1)}}
  notice()}
 
-// Welcher Hinweis gehört zu Karte i (fl = fährt mit, ms = Liste verpasster Karten)?
+// Welcher Hinweis gehört zu Karte i (fl = fährt mit, ms = Liste verpasster Karten)? Verpasste Karten nur auf ihrer eigenen Etappe
 function noticeKey(i,fl,ms){const pc=here&&here.d<=80?cardAt(here.leg,here.km):-1,browsing=!fl&&pc>=0&&i!==pc;
- return ms.length&&!browsing?"m"+ms.length:browsing?"b":""}
+ return ms.length&&!browsing&&CARDS[ms[0]][0]===CARDS[i][0]?"m"+ms.length:browsing?"b":""}
 // Verpasste Karten, wie sie nach dem Ansehen von Karte i aussähen (gleiche Regel wie cueShown)
 function missedAfter(i){let m=missed.slice();if(m.length){if(i===m[m.length-1])m=[];else{const k=m.indexOf(i);if(k>=0)m.splice(k,1)}}return m}
 function noticeHTML(k,m,ids){const I=x=>ids?' id="'+x+'"':"";if(!k)return "";
@@ -742,16 +784,17 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 // Etappenliste
 LEGS.forEach((L,i)=>{const b=document.createElement("button");
  b.onclick=()=>{manual(CARDS.findIndex(c=>c[0]===i));if(SH)closeSheet(true);else{$("jump").removeAttribute("open");window.scrollTo({top:0,behavior:"smooth"})}};$("legs").appendChild(b)});
-function legList(){document.querySelectorAll("#legs button").forEach((b,i)=>{const L=LEGS[i];b.innerHTML=L.a+" → "+L.b+'<br><small>'+legDate(L)+" · "+L.km+" km</small>"})}
+function legList(){document.querySelectorAll("#legs button").forEach((b,i)=>{const L=LEGS[i];b.innerHTML=route(L)+'<br><small>'+legDate(L)+" · "+L.km+" km</small>"})}
 
 // ---- Etappenliste und Einstellungen als Blatt von unten ----
 // <dialog> mit showModal(): Fokus bleibt im Blatt, Escape schließt, die Seite dahinter ist gesperrt und scrollt nicht.
 // Ohne showModal klappt der Inhalt wie früher unter der Karte auf. Bewegt werden nur transform und opacity, die Bilder bleiben unberührt.
-var SH=null,shY=0,shTop=false;
-function openSheet(id){const d=$(id);if(!d)return;
+// from = der Link, der das Blatt geöffnet hat (unter der Karte oder auf der Startseite); dorthin kehrt der Fokus zurück
+var SH=null,shY=0,shTop=false,shFrom=null;
+function openSheet(id,from){const d=$(id);if(!d)return;
  if(typeof d.showModal!=="function"){if(d.hasAttribute("open"))d.removeAttribute("open");else d.setAttribute("open","");return}
  if(d.open)return;settle();
- const R=document.documentElement;shY=window.scrollY;shTop=false;
+ const R=document.documentElement;shY=window.scrollY;shTop=false;shFrom=from||$(id+"Btn");
  if(innerWidth>R.clientWidth)R.classList.add("gutter");R.classList.add("lock");
  d.classList.remove("closing");d.classList.add("modal");
  try{d.showModal()}catch(e){R.classList.remove("lock","gutter");d.classList.remove("modal");d.setAttribute("open","");return}
@@ -769,14 +812,16 @@ function closeSheet(top){const d=SH;if(!d)return;shTop=shTop||!!top;
 function sheetClosed(d){if(SH!==d)return;SH=null;d.classList.remove("closing","modal");
  document.documentElement.classList.remove("lock","gutter");
  if(shTop)window.scrollTo({top:0,behavior:"smooth"});else if(Math.abs(window.scrollY-shY)>1)window.scrollTo(0,shY);
- try{$(d.id+"Btn").focus({preventScroll:true})}catch(e){}}
+ try{const f=shFrom&&shFrom.offsetParent?shFrom:$(d.id+"Btn");f&&f.focus({preventScroll:true})}catch(e){}}
 ["jump","opts"].forEach(id=>{const d=$(id),t=$(id+"Btn");if(!d||!t)return;
- t.addEventListener("click",()=>openSheet(id));
+ t.addEventListener("click",()=>openSheet(id,t));
  d.querySelector(".sheetX").addEventListener("click",()=>{if(SH===d)closeSheet();else d.removeAttribute("open")});
  d.addEventListener("cancel",e=>{e.preventDefault();closeSheet()});
  d.addEventListener("close",()=>sheetClosed(d));
  // Tippen auf die abgedunkelte Fläche (das Blatt selbst ist ganz vom Inhalt bedeckt)
  d.addEventListener("click",e=>{if(e.target===d&&SH===d)closeSheet()})});
+// Einstellungen auch von der Startseite aus (Link unter der Sprachzeile)
+try{const h=$("optsHome");h.addEventListener("click",()=>openSheet("opts",h))}catch(e){}
 
 // Feste Texte in der gewählten Sprache (data-t = Schlüssel in TX, data-h = mit Zeilenumbruch)
 function texts(){const R=document.documentElement;R.lang=LANG;document.title=T("title");

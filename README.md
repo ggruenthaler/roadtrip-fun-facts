@@ -17,8 +17,9 @@ Seattle → Kamloops → Prince George → Fort St. John → Fort Nelson → Mun
 3. Mit **zurück** und **weiter** blättert man in Fahrtrichtung durch die Strecke.
 4. **Wo sind wir?** bestimmt den Standort per GPS, springt zur passenden Karte und fährt dann mit: Sobald die nächste Karte erreicht ist, wechselt die Anzeige von selbst. Das klappt nur, solange die Seite offen auf dem Bildschirm ist; die Seite hält den Bildschirm dafür an. Ist das Handy gesperrt oder eine andere App vorne, fährt sie nicht mit und meldet sich auch nicht. Kommt man zurück oder lädt neu, springt sie zur Karte für den aktuellen Standort und fährt weiter mit. Wer von Hand blättert, pausiert das Mitfahren bis zum nächsten Laden oder bis man wieder auf **Wo sind wir?** tippt. Ausgeschaltet wird es durch Tippen auf **fährt mit …**.
 5. **Ton und Vibration bei neuer Karte** sind ausgeschaltet, bis man sie unter **Einstellungen** einschaltet. Nach dem Neuladen gibt der Browser den Ton erst nach der ersten Berührung des Bildschirms frei.
-6. Über **Etappe wählen** springt man direkt zu einem Reisetag. Die Liste und die **Einstellungen** öffnen sich als Blatt von unten; schließen mit ×, durch Tippen daneben oder mit Escape.
+6. Über **Etappe wählen** springt man direkt zu einem Reisetag. Die Liste und die **Einstellungen** öffnen sich als Blatt von unten; schließen mit ×, durch Tippen daneben oder mit Escape. Die **Einstellungen** gibt es unter der Karte und ganz unten auf der Startseite, unter der Sprachzeile.
 7. Die Seite gibt es auf Englisch (voreingestellt) und Deutsch. Umschalten unter **Einstellungen** oder ganz unten auf der Startseite.
+8. **Schrift:** Handschrift (voreingestellt) oder Druckschrift, unter **Einstellungen → Schrift**. Die Wahl gilt für die ganze Seite, Startseite, Knöpfe und Listen eingeschlossen. **Schriftgröße** vergrößert nur den Kartentext.
 
 Die Seite merkt sich die zuletzt gelesene Karte, die Sprache, die Einstellungen und ob sie mitfahren soll.
 
@@ -48,6 +49,7 @@ Jede Etappe hat ein eigenes Aquarell-Motiv, zum Beispiel die Hängebrücke über
 - **Nachts dunkel:** Sobald das Bild Nacht zeigt, wird die ganze Seite dunkel mit heller Schrift, damit sie im dunklen Auto nicht blendet. Unter **Einstellungen → Darstellung** lässt sich statt „Automatisch (nachts dunkel)“ auch fest „Hell“ oder „Dunkel“ wählen; das Bild folgt weiter der Sonne.
 - **Mittsommer:** Im Norden wird es im Juni nicht richtig dunkel. Dort bleibt das Bild deshalb auch spät nachts beim Abend.
 - **Variation:** Berge, Wald, Wolken und Sonnenstand sehen bei jeder Karte etwas anders aus.
+- **Mond:** Er steht nachts links oder rechts am Himmel, nie mittig unter dem hellen Titel „Roadtrip-Karten“.
 
 ## Dateien
 

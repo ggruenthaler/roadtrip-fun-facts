@@ -68,7 +68,7 @@ async def main():
         await pg.evaluate("window.scrollTo(0,0)"); await pg.wait_for_timeout(300)
         await pg.screenshot(path='lang-card-de.png')
         # Deutsch zeigt die deutschen Texte
-        dtx = await pg.evaluate("[TX.de.jump,TX.de.opts,TX.de.size,TX.de.font,TX.de.prev,TX.de.next,TX.de.close].every(s=>$('card').textContent.includes(s)||$('opts').querySelector('.sheetX').getAttribute('aria-label')===s)")
+        dtx = await pg.evaluate("[TX.de.jump,TX.de.opts,TX.de.size,TX.de.font,TX.de.prev,TX.de.next,TX.de.close].every(s=>($('card').textContent+$('opts').textContent).includes(s)||$('opts').querySelector('.sheetX').getAttribute('aria-label')===s)")
         check(dtx, 'German mode shows German strings')
 
         # --- Umschalten auf der Startseite ---
