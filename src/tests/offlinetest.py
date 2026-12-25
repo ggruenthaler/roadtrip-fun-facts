@@ -70,7 +70,9 @@ async def main():
         # Ausnahme: die beiden Ziele im Blatt „Teilen“ (WhatsApp, E-Mail). Gewöhnliche Links, erst das Antippen öffnet sie; die Seite selbst lädt nichts von dort.
         TAP = ['https://wa.me/?text=', 'mailto:?subject=']
         check(urls == ['http://www.w3.org/2000/svg%22', TAP[0]], f'URL-like strings in index.html: {urls} (only the SVG namespace inside the data: favicon, and the user-tapped WhatsApp link of the share sheet)')
-        check(all(r.startswith(('data:', '#')) or r in ['icon.png', 'manifest.webmanifest'] + TAP for r in refs), f'href/src/url() targets: {refs}')
+        # Dazu zwei Zuweisungen im Skript, deren Wert eine Objekt-URL (blob:) des selbst gezeichneten Kartenbilds ist: Vorschau im Blatt und „Bild speichern“
+        OBJ = ['shPrevU;I.alt=T(', 'u;a.download=r.name;a.style.di']
+        check(all(r.startswith(('data:', '#')) or r in ['icon.png', 'manifest.webmanifest'] + TAP + OBJ for r in refs), f'href/src/url() targets: {refs}')
 
         ctx = await b.new_context(viewport={'width': 412, 'height': 915}, device_scale_factor=2, permissions=['geolocation'],
                                   geolocation={'latitude': 57.24, 'longitude': -122.70})

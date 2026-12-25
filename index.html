@@ -65,10 +65,19 @@ h1 button{background:none;border:0;padding:0;font-weight:700;color:#22313A}
 html[data-schrift="druck"] #shareBtn{top:6px}
 #shareBtn svg{width:22px;height:22px}
 .home #shareBtn{display:none}
+/* Bild der Karte wird noch gezeichnet (nur wenn es länger als 300 ms dauert): leise Zeile unter dem Knopf, das Symbol pulsiert. Liegt über dem Bild, schiebt nichts */
+#shWait{position:absolute;top:57px;right:max(8px,env(safe-area-inset-right));z-index:1;font-size:calc(19px*var(--k));line-height:1.1;white-space:nowrap;pointer-events:none;
+ color:#22313A;background:#FAF8F2cc;border-radius:14px 17px 14px 16px/16px 14px 17px 14px;padding:1px 10px 3px}
+.night #shWait{background:#1B2130b3;color:#FAF8F2}
+html[data-schrift="druck"] #shWait{top:54px}
+.home #shWait{display:none}
+#shareBtn.busy svg{animation:shPulse .9s ease-in-out infinite alternate}
+@keyframes shPulse{to{opacity:.3}}
 </style>
 <div class="art cur"><svg id="scene" data-f="a" viewBox="0 0 390 290" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></div>
 <h1><button id="homeBtn" data-t="title">Roadtrip Cards</button></h1>
 <button type="button" id="shareBtn" data-ta="shareCard" aria-label="Share this card"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="17.5" cy="5.5" r="2.6"/><circle cx="6.5" cy="12" r="2.6"/><circle cx="17.5" cy="18.5" r="2.6"/><path d="M8.8 10.7l6.4-3.9M8.8 13.3l6.4 3.9"/></svg></button>
+<span id="shWait" role="status" data-t="shPrep" hidden>Preparing picture …</span>
 
 <style>
 #home{display:none;flex-direction:column;align-items:center;padding-top:268px}
@@ -227,6 +236,11 @@ html.dark .cat,html.dark .notice .pill:not(.back):not(.pillX){background:#343C4A
 #shareBody .shr{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;font-size:calc(23px*var(--k));font-weight:700;line-height:1.05;color:var(--ink);text-decoration:none;background:var(--btn);border:2px solid var(--edge);border-radius:26px 30px 27px 31px/30px 26px 31px 27px;padding:2px 16px 5px;-webkit-tap-highlight-color:transparent}
 #shareBody .shr svg{width:24px;height:24px;flex:none}
 #shDone{font-size:calc(22px*var(--k));color:var(--soft);min-height:1.3em;margin:0;line-height:1.15}
+/* Oben im Blatt: kleine Vorschau des geteilten Bildes (leicht schräg wie eine Postkarte), daneben „Bild speichern“ und, wo es geht, „Bild kopieren“ */
+#shPic{display:flex;align-items:center;gap:16px;margin:0 0 4px}
+#shPic[hidden]{display:none}
+#shImg{flex:none;display:block;height:min(150px,23vh);width:auto;max-width:40%;border-radius:3px;background:var(--paper);box-shadow:0 2px 9px var(--shade),0 0 0 1px var(--rule);transform:rotate(-2deg)}
+#shPicB{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:10px}
 </style>
 <div id="card">
   <div class="pane" id="pane">
@@ -255,6 +269,10 @@ html.dark .cat,html.dark .notice .pill:not(.back):not(.pillX){background:#343C4A
     <div class="opt" id="optLook"><span id="optLookL" data-t="look">Appearance</span><div class="seg wrap" role="group" aria-labelledby="optLookL"><button data-darstellung="auto" data-t="lAuto">Automatic (dark at night)</button><button data-darstellung="hell" data-t="lLight">Light</button><button data-darstellung="dunkel" data-t="lDark">Dark</button></div></div>
   </div><p id="optReady" data-t="ready" hidden>Saved on this phone. Works without signal.</p></div></dialog>
 <dialog class="sheet" id="share" aria-labelledby="shareH"><div class="sheetGrab" aria-hidden="true"></div><div class="sheetTop"><h3 id="shareH" data-t="share">Share</h3><button type="button" class="sheetX" data-ta="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div><div class="sheetBody"><div id="shareBody">
+    <div id="shPic" hidden><img id="shImg" alt=""><div id="shPicB">
+      <button type="button" class="shr" id="shSave"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.2v10.6M7.6 10.6 12 15l4.4-4.4M5 19.6h14"/></svg><span data-t="shSave">Save picture</span></button>
+      <button type="button" class="shr" id="shCopyImg" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8.5" y="8.5" width="11" height="11.5" rx="1.6"/><path d="M15.5 8.5V5.6A1.6 1.6 0 0 0 13.9 4H6.1a1.6 1.6 0 0 0-1.6 1.6v8.8a1.6 1.6 0 0 0 1.6 1.6h2.4"/></svg><span data-t="shCopyImg">Copy picture</span></button>
+    </div></div>
     <a class="shr" id="shWa" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5c4.4 0 8 2.9 8 6.6s-3.6 6.6-8 6.6c-1 0-2-.15-2.9-.43L5 19.2l1.2-3.5C4.8 14.4 4 12.8 4 11.1 4 7.4 7.6 4.5 12 4.5Z"/></svg><span data-t="shWa">WhatsApp</span></a>
     <a class="shr" id="shMail" href="#"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6" width="17" height="12.5" rx="1.6"/><path d="M4.2 7.2 12 13l7.8-5.8"/></svg><span data-t="shMail">E-mail</span></a>
     <button type="button" class="shr" id="shCopy"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8.5" y="8.5" width="11" height="11.5" rx="1.6"/><path d="M15.5 8.5V5.6A1.6 1.6 0 0 0 13.9 4H6.1a1.6 1.6 0 0 0-1.6 1.6v8.8a1.6 1.6 0 0 0 1.6 1.6h2.4"/></svg><span data-t="shCopy">Copy text</span></button>
@@ -303,7 +321,7 @@ function fit(){const g=id=>document.getElementById(id),T=g("text"),H=g("title"),
  C.style.paddingTop="";PAD0=parseFloat(getComputedStyle(C).paddingTop);fitGen++;
  fitCore({T:T,H:H,S:S,pad:v=>C.style.paddingTop=v===""?"":v+"px"});
  tail();
- if(typeof prepSoon==="function")prepSoon()}
+ if(typeof prepSoon==="function")prepSoon();if(typeof shotSoon==="function")shotSoon()}
 // Unter der Karte nie etwas halb unter der Blätterleiste: „Wo sind wir?“ und die Zeile „Etappe wählen · Einstellungen“ stehen im ersten Bild
 // entweder ganz über dem weichen Rand der Leiste oder ganz darunter (dann erreicht man sie durch Scrollen, die Zeile immer direkt unter „Wo sind wir?“).
 // Fehlt nur ein Stück, rückt das Element näher an das, was darüber steht (nie näher als 10px); sonst ganz unter die Leiste.
@@ -330,7 +348,8 @@ const CARDS=[[0,0,"b","Schuhe aus Klondike-Gold","Seattle, euer Startpunkt, verd
 const CAT={"de":{"o":"Orte","c":"Kaffeepause","g":"Goldrausch","n":"Tierwelt","k":"Köpfe","b":"Geschäft & Geld","a":"Land & Leute","s":"Die Straße"},"en":{"o":"Places","c":"Coffee break","g":"Gold rush","n":"Wildlife","k":"People","b":"Business & money","a":"Land & people","s":"The road"}};
 const WASH=["#CFE4EA","#D7E6DD","#DCE3EE","#EFE6CC","#CFE0E6","#D9E8E4"];
 // „A → B“ für jede Stelle mit Pfeil: der Pfeil ist gezeichnet (keine der beiden Schriften hat „→“), als HTML einzusetzen
-const ARW='<span class="arw"><svg viewBox="0 0 24 14.4" aria-hidden="true" focusable="false"><path d="M4.1 7.9C8.4 7.3 13.5 6.9 21.1 7.2M16.7 3.2C18.3 4.6 19.8 5.9 21.3 7.2C19.8 8.5 18.2 9.9 16.4 11.6"/></svg><span class="sr">→</span></span>',
+const ARWD="M4.1 7.9C8.4 7.3 13.5 6.9 21.1 7.2M16.7 3.2C18.3 4.6 19.8 5.9 21.3 7.2C19.8 8.5 18.2 9.9 16.4 11.6",
+ ARW='<span class="arw"><svg viewBox="0 0 24 14.4" aria-hidden="true" focusable="false"><path d="'+ARWD+'"/></svg><span class="sr">→</span></span>',
  route=L=>L.a+" "+ARW+" "+L.b;
 // ---- Sprache: alles Sichtbare kommt aus TX, gemerkt im Gerät, Englisch als Vorgabe ----
 const TX={
@@ -348,6 +367,7 @@ const TX={
   mon:["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"],date:(d,m)=>d+". "+TX.de.mon[m],
   day:(n,N,dt)=>"Etappe "+n+" von "+N+" · "+dt,km:(k,L,w)=>"km "+k+" von "+L+" · "+w,nIn:"in ",nAt:"bei ",nPast:"hinter ",nBefore:"vor ",
   share:"Teilen",shareCard:"Diese Karte teilen",shWa:"WhatsApp",shMail:"E-Mail",shCopy:"Text kopieren",copied:"Kopiert",noCopy:"Kopieren geht hier leider nicht",
+  shPrep:"Bild wird erstellt …",shSave:"Bild speichern",shCopyImg:"Bild kopieren",shImgAlt:"Bild der Karte",
   shCtx:(n,r,k)=>"Roadtrip-Karten · Etappe "+n+": "+r+", km "+k},
  en:{title:"Roadtrip Cards",big:"Roadtrip<br>Cards",sub:CARDS.length+" curiosities between<br>Seattle, Alaska and the Yukon",go:"Let’s go",where:"Where are we?",
   how:"Flip forward and back along the route – or let it show the card for where you are.",prev:"‹ back",next:"next ›",riding:"riding along …",
@@ -363,6 +383,7 @@ const TX={
   mon:["January","February","March","April","May","June","July","August","September","October","November","December"],date:(d,m)=>d+" "+TX.en.mon[m],
   day:(n,N,dt)=>"Leg "+n+" of "+N+" · "+dt,km:(k,L,w)=>"km "+k+" of "+L+" · "+w,nIn:"in ",nAt:"near ",nPast:"past ",nBefore:"before ",
   share:"Share",shareCard:"Share this card",shWa:"WhatsApp",shMail:"E-mail",shCopy:"Copy text",copied:"Copied",noCopy:"Copying isn’t possible here",
+  shPrep:"Preparing picture …",shSave:"Save picture",shCopyImg:"Copy picture",shImgAlt:"Picture of the card",
   shCtx:(n,r,k)=>"Roadtrip Cards · Leg "+n+": "+r+", km "+k}};
 let LANG="en";try{const v=localStorage.getItem("roadtrip-sprache");if(v==="de"||v==="en")LANG=v}catch(e){}
 const T=k=>TX[LANG][k];
@@ -541,14 +562,14 @@ function theme(){const R=document.documentElement,dk=LOOK==="dunkel"||(LOOK==="a
  // Beim Laden sofort, danach sanft überblenden
  R.classList.toggle("fade",themed);R.classList.toggle("dark",dk);themed=true;
  try{document.querySelector('meta[name="theme-color"]').content=dk?"#1B2130":"#FAF8F2";document.querySelector('meta[name="color-scheme"]').content=dk?"dark":"light"}catch(e){}
- clearTimeout(fadeT);fadeT=setTimeout(()=>R.classList.remove("fade"),800)}
+ clearTimeout(fadeT);fadeT=setTimeout(()=>R.classList.remove("fade"),800);if(typeof shotSoon==="function")shotSoon()}
 function setLook(v,keep){if(v!=="hell"&&v!=="dunkel")v="auto";LOOK=v;
  document.querySelectorAll("#optsBody button[data-darstellung]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.darstellung===v)));
  if(keep){try{localStorage.setItem("roadtrip-darstellung",v)}catch(e){}theme()}}
 setLook(LOOK,false);
 document.querySelectorAll("#optsBody button[data-darstellung]").forEach(b=>b.addEventListener("click",()=>setLook(b.dataset.darstellung,true)));
 function paint(){const home=document.body.classList.contains("home"),a=artFor(home?-1:idx);NIGHT=a[1]===3;document.body.classList.toggle("night",NIGHT);theme();
- setArt($("scene"),a);if(typeof prepSoon==="function")prepSoon()}
+ setArt($("scene"),a);if(typeof prepSoon==="function")prepSoon();if(typeof shotSoon==="function")shotSoon()}
 let idx=0, follow=false, watchId=null, here=null, lock=null;
 function save(){try{localStorage.setItem("roadtrip-karte",idx)}catch(e){}}
 function saved(){try{const v=localStorage.getItem("roadtrip-karte");return v===null?null:Math.max(0,Math.min(CARDS.length-1,+v||0))}catch(e){return null}}
@@ -558,7 +579,9 @@ function near(leg,km){const p=LEGS[leg].p;let b=p[0];for(const q of p)if(Math.ab
  const d=Math.round(km-b[3]);if(Math.abs(d)<=6)return T(b[3]===0||b[3]===LEGS[leg].km?"nIn":"nAt")+pname(b);
  return Math.abs(d)+" km "+T(d>0?"nPast":"nBefore")+pname(b)}
 
-function strip(leg,km){const L=LEGS[leg],x=k=>14+312*k/L.km,y=k=>19+3*Math.sin(k/L.km*9);
+// Lage auf dem Streifen (viewBox 340×38), auch fürs geteilte Bild
+const SX=(L,k)=>14+312*k/L.km,SY=(L,k)=>19+3*Math.sin(k/L.km*9);
+function strip(leg,km){const L=LEGS[leg],x=k=>SX(L,k),y=k=>SY(L,k);
  let d="M14 "+y(0).toFixed(1);for(let k=1;k<=40;k++){const kk=L.km*k/40;d+="L"+x(kk).toFixed(1)+" "+y(kk).toFixed(1)}
  let s='<path class="l" d="'+d+'" style="stroke-width:1.5;stroke-dasharray:1 7"/>';
  CARDS.forEach(c=>{if(c[0]===leg)s+='<circle cx="'+x(c[1]).toFixed(1)+'" cy="'+y(c[1]).toFixed(1)+'" r="2.2" fill="currentColor" opacity=".55"/>'});
@@ -848,6 +871,7 @@ function closeSheet(top){const d=SH;if(!d)return;shTop=shTop||!!top;
  let done=0;const fin=()=>{if(done)return;done=1;d.removeEventListener("animationend",end);if(d.open)d.close()},end=e=>{if(e.target===d)fin()};
  d.addEventListener("animationend",end);setTimeout(fin,320)}
 function sheetClosed(d){if(SH!==d)return;SH=null;d.classList.remove("closing","modal");shRest(d);if(SD&&SD.d===d)SD=null;
+ if(d.id==="share")shPic(null);shotSoon();
  document.documentElement.classList.remove("lock","gutter");
  if(shTop)window.scrollTo({top:0,behavior:"smooth"});else if(Math.abs(window.scrollY-shY)>1)window.scrollTo(0,shY);
  try{const f=shFrom&&shFrom.offsetParent?shFrom:$(d.id+"Btn");f&&f.focus({preventScroll:true})}catch(e){}}
@@ -920,17 +944,33 @@ function shareData(home){if(home){const t=T("title");return {title:t,text:t+": "
  const c=CARDS[idx],L=LEGS[c[0]],x=ct(c);
  return {title:x[0],text:x[0]+"\n\n"+x[1]+"\n\n"+T("shCtx")(c[0]+1,L.a+" → "+L.b,c[1]),url:shareURL("#k="+cardKey(idx))}}
 var SHD=null,shT=-1e9;
-function share(home,from){const now=performance.now();if(now-shT<800||SH)return;shT=now;
+// Karte: mit Bild, wenn es geht. Ist das Bild schon vorbereitet, geht navigator.share sofort aus dem Antippen heraus (das Teilen-Menü verlangt die
+// frische Nutzergeste; Safari ist da streng). Sonst wird es jetzt gezeichnet (nach 300 ms „Bild wird erstellt …“) und danach geteilt; ist die Geste
+// dann verfallen (NotAllowedError), öffnet das Blatt mit Vorschau, und das fertige Bild bleibt fürs nächste Antippen. Kein Bild möglich: Text wie bisher.
+function share(home,from){const now=performance.now();if(now-shT<800||SH||SBUSY)return;shT=now;
  let d;try{d=shareData(home)}catch(e){return}
  const o={title:d.title,text:d.text};if(d.url)o.url=d.url;
  // fürs Blatt: Text und Link in einem (WhatsApp, E-Mail und Kopieren kennen kein eigenes Link-Feld)
- SHD={title:d.title,text:d.text+(d.url?"\n"+d.url:"")};
- let p=null;try{if(navigator.share&&(!navigator.canShare||navigator.canShare(o)))p=navigator.share(o)}catch(e){if(e&&e.name==="AbortError")return;p=null}
+ SHD={title:d.title,text:d.text+(d.url?"\n"+d.url:""),img:null};
+ if(!home){let k=null,r=null;try{k=shotKey(idx);r=SIMG&&SIMG.key===k?SIMG:null}catch(e){}
+  if(r){shareImg(r,d,o,from);return}
+  if(k&&shotOK()){let bt=setTimeout(()=>{bt=0;shBusy(true)},300);SBUSY=true;const D=SHD;
+   shotJob(idx,k,1).then(r=>{if(bt)clearTimeout(bt);shBusy(false);SBUSY=false;if(SHD!==D)return;if(r)shareImg(r,d,o,from);else shareGo(o,from)});return}}
+ shareGo(o,from)}
+// Bild teilen: Datei plus kurze Unterschrift (Titel, darunter der Link). Der Link steht im Text, weil viele Ziele (WhatsApp) bei Dateien nur den Text
+// behalten und url verwerfen; url zusätzlich (SHOT_URL_TOO) gäbe anderswo den Link doppelt. Dateien gehen hier nicht: Text teilen; gar kein Teilen: Blatt
+function shareImg(r,d,o,from){SHD.img=r;let can=false;
+ try{can=!!(navigator.share&&navigator.canShare&&r.file&&navigator.canShare({files:[r.file]}))}catch(e){}
+ if(!can){if(navigator.share)shareGo(o,from);else shareSheet(from);return}
+ const f={files:[r.file],title:d.title,text:d.title+(d.url?"\n"+d.url:"")};if(SHOT_URL_TOO&&d.url)f.url=d.url;
+ shareGo(f,from)}
+function shareGo(o,from){let p=null;try{if(navigator.share&&(!navigator.canShare||navigator.canShare(o)))p=navigator.share(o)}catch(e){if(e&&e.name==="AbortError")return;p=null}
  if(!p||typeof p.then!=="function"){shareSheet(from);return}
- // abgebrochen oder schon ein Teilen-Menü offen: still
+ // abgebrochen oder schon ein Teilen-Menü offen: still. Sonst (auch NotAllowedError, wenn die Geste verfallen ist): Blatt
  p.then(()=>{},e=>{const n=e&&e.name;if(n!=="AbortError"&&n!=="InvalidStateError")shareSheet(from)})}
 function shareSheet(from){if(SH||!SHD)return;const t=encodeURIComponent(SHD.text);
  try{$("shWa").href="https://wa.me/?text="+t;$("shMail").href="mailto:?subject="+encodeURIComponent(SHD.title)+"&body="+t;$("shDone").textContent=""}catch(e){}
+ const im=SHD.img;try{shPic(im)}catch(e){}if(SHD)SHD.img=im;
  openSheet("share",from);
  const d=$("share");if(d&&d.open&&!d.classList.contains("modal"))try{d.scrollIntoView({block:"nearest"})}catch(e){}}
 // Text kopieren: Zwischenablage, sonst der alte Weg über ein unsichtbares Textfeld; danach „Kopiert“ in der leisen Statuszeile des Blatts
@@ -941,8 +981,141 @@ function copyShare(){const s=SHD?SHD.text:"",B=$("shCopy"),say=k=>{try{$("shDone
   try{B.focus({preventScroll:true})}catch(e){}return ok};
  try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(s).then(()=>say("copied"),()=>say(old()?"copied":"noCopy"));return}}catch(e){}
  say(old()?"copied":"noCopy")}
+// ---- Die Karte als Bild (zum Teilen): eine Postkarte, ganz im Gerät gezeichnet, ohne Netz und ohne Bibliothek ----
+// Oben das Aquarell der Karte (dasselbe Motiv, dieselbe Tageszeit), darauf der kleine Titel; darunter Etappe/Datum, Strecke mit gezeichnetem Pfeil,
+// Streifen mit Punkt, km-Zeile, Rubrik, Titel, Text, ganz unten leise die Adresse der Seite. Nichts von Knöpfen, Hinweisen, Leiste oder Blättern.
+// Sprache, Schrift und hell/dunkel wie im Moment des Teilens; die Textgröße ist im Bild immer „groß“ (30px auf 390px Breite), unabhängig von der
+// Einstellung, und nichts wird aus dem eingepassten DOM gelesen: fit() spielt keine Rolle, lange Karten machen das Bild höher.
+// Das Bild entsteht aus einer Kopie des SVG-Textes (scene(), nie aus den Bildebenen), als data:-Bild in ein Canvas gemalt; alle Schrift mit Canvas 2D.
+// Abstufung: mit Aquarellfilter → ohne Filter (flache Formen) → nur ein Papierstreifen mit Titel. Scheitert alles: null (dann Text teilen wie bisher).
+// JPEG statt PNG: das Korn des Aquarells macht ein PNG ~1,7 MB groß, JPEG 0.92 ~0,4 MB bei sauberer Schrift (gemessen). SHOT_URL_TOO: Link zusätzlich als url
+const SHOT_W=1080,SHOT_U=SHOT_W/390,SHOT_TYPE="image/jpeg",SHOT_Q=.92,SHOT_URL_TOO=false;
+var SIMG=null,SJOB=null,SFAIL="",simgT=0,SBUSY=false,shPrevU="";
+// Schlüssel des Bildes einer Karte: Karte, Sprache, Schrift, hell/dunkel, Motiv mit Tageszeit (wie scene() gerundet). Die Textgröße gehört nicht dazu.
+function shotKey(i){const a=artFor(i),R=document.documentElement;
+ return i+"|"+LANG+"|"+(R.getAttribute("data-schrift")==="druck"?"d":"h")+"|"+(R.classList.contains("dark")?"n":"l")+"|"+a[0]+","+a[1]+","+Math.round(Math.max(0,Math.min(1,a[2]??.5))*6)+","+a[3]+"|"+shareURL("")}
+// Farben aus denselben CSS-Regeln wie die Seite (:root hell, html.dark dunkel), sonst die festen Werte
+function shotPal(dark){const D={ink:["#22313A","#E8E1D0"],soft:["#586A74","#B7BCB6"],paper:["#FAF8F2","#1B2130"],acc:["#2F6F84","#93C7D5"],catInk:["#1F4E5C","#E8E1D0"]},o={};let r0=null,r1=null;
+ try{for(const r of document.styleSheets[0].cssRules){if(r.selectorText===":root"&&r.style.getPropertyValue("--ink"))r0=r.style;if(r.selectorText==="html.dark")r1=r.style}}catch(e){}
+ for(const k in D){let v="";try{v=(dark?r1:r0).getPropertyValue("--"+k).trim()}catch(e){}o[k]=/^#[0-9a-f]{6}$/i.test(v)?v:D[k][dark?1:0]}return o}
+const shotSlug=s=>(s.toLowerCase().replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/ß/g,"ss").normalize("NFKD").replace(/[̀-ͯ]/g,"")
+ .replace(/[^a-z0-9]+/g,"-").replace(/^-+/,"").slice(0,48).replace(/-+$/,""))||"card";
+function shotLoad(svg,ms){return new Promise(res=>{const im=new Image();let t=setTimeout(()=>{t=0;im.onload=im.onerror=null;res(null)},ms);
+ im.onload=()=>{if(t){clearTimeout(t);t=0;res(im)}};im.onerror=()=>{if(t){clearTimeout(t);t=0;res(null)}};
+ im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg)})}
+// Aquarell in eine eigene Fläche malen; lv 0 = mit Filter, 1 = ohne. null, wenn es nicht kam oder leer blieb (Stichprobe auf einer kleinen Kopie)
+async function shotArt(h,lv,W,H,sky,fe,fl,job){const s=lv?h.replace(/<defs>[\s\S]*?<\/defs>/,"").replace(' filter="url(#wc)"',""):h;
+ const im=await shotLoad('<svg xmlns="'+ART.c.namespaceURI+'" viewBox="0 '+sky+' 390 '+(290-sky)+'" width="'+W+'" height="'+H+'">'+s+'</svg>',2500);
+ if(!im||job.dead())return null;
+ const c=document.createElement("canvas");c.width=W;c.height=H;c.getContext("2d").drawImage(im,0,0,W,H);
+ const q=document.createElement("canvas");q.width=39;q.height=29;const y=q.getContext("2d");y.drawImage(c,0,0,39,29);
+ const d=y.getImageData(0,0,39,29).data;let n=0,m=0,v=0;
+ for(let k=0;k<d.length;k+=4)if(d[k+3]>10){n++;const l=d[k]*.3+d[k+1]*.59+d[k+2]*.11;m+=l;v+=l*l}
+ if(!(n/(d.length/4)>.35&&v/n-(m/n)*(m/n)>4))return null;
+ // unten weich ins Papier auslaufen lassen (abends und nachts endet das Bild sonst mit einer harten Kante unter der Streckenzeile)
+ // fe = ganz durchsichtig ab hier, fl = Länge des Übergangs (destination-in wirkt auf die ganze Fläche: darum über alles, oben voll deckend)
+ const x=c.getContext("2d"),g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,"#000");g.addColorStop(Math.max(0,(fe-fl)/H),"#000");g.addColorStop(Math.min(1,fe/H),"#0000");
+ x.globalCompositeOperation="destination-in";x.fillStyle=g;x.fillRect(0,0,W,H);return c}
+// Wörter in Zeilen bis max (px). Ein Wort ist {s, g}: g = hängt ohne Leerzeichen am vorigen (Teil nach einem Bindestrich, dort darf die Zeile brechen).
+// ARWT = der gezeichnete Pfeil (1em). Zu lange Wörter werden zeichenweise geteilt. bal: Zeilen ausgleichen wie text-wrap:balance
+const ARWT={s:"",a:1};
+const shotWords=t=>{const o=[];String(t).split(/\s+/).filter(Boolean).forEach(w=>w.replace(/([^\s-]-)(?=[^\s\d-])/g,"$1\u0001").split("\u0001").forEach((s,j)=>o.push({s:s,g:j>0})));return o};
+function shotWrap(toks,max,wd,sp,bal){const T2=[];toks.forEach(t=>{if(t.a||wd(t)<=max){T2.push(t);return}let w="",g=t.g;for(const ch of t.s){if(w&&wd({s:w+ch})>max){T2.push({s:w,g:g});w="";g=false}w+=ch}if(w)T2.push({s:w,g:g})});
+ const run=mx=>{const L=[];let c=[],w=0;for(const t of T2){const tw=wd(t),gap=c.length&&!t.g?sp:0;if(c.length&&w+gap+tw>mx){L.push({t:c,w:w});c=[];w=0}w+=(c.length&&!t.g?sp:0)+tw;c.push(t)}if(c.length)L.push({t:c,w:w});return L};
+ let L=run(max);if(!bal||L.length<2)return L;let lo=max*.4,hi=max;for(let r=0;r<12;r++){const m=(lo+hi)/2;if(run(m).length>L.length)lo=m;else hi=m}return run(hi)}
+// Das Bild der Karte i zeichnen. job.dead(): vorbereitendes Zeichnen abbrechen (Karte gewechselt, Wischen, Seite verdeckt). lvMin 2 = ohne Aquarell
+async function cardShot(i,job,lvMin){const t0=performance.now(),c=CARDS[i],L=LEGS[c[0]],R=document.documentElement,druck=R.getAttribute("data-schrift")==="druck",dark=R.classList.contains("dark"),
+  a=artFor(i),h=scene(a[0],a[1],a[2],a[3]),P=shotPal(dark),tx=ct(c),U=SHOT_U,W=SHOT_W,K=druck?.75:1,cs=getComputedStyle(R),
+  FAM=(cs.getPropertyValue(druck?"--print":"--hand").trim()||(druck?"Georgia,serif":"Caveat,cursive")),wash=WASH[(i*3+2)%WASH.length],
+  // alle Texte jetzt, in der Sprache des Antippens (danach wird gewartet: Schrift, Bild)
+  S={head:T("title"),day:T("day")(c[0]+1,LEGS.length,legDate(L)),km:T("km")(c[1],L.km,near(c[0],c[1])),cat:CAT[LANG][c[2]]};
+ try{if(document.fonts&&document.fonts.load)await Promise.race([Promise.all(["400","500","700"].map(w=>document.fonts.load(w+" 40px "+FAM))),new Promise(r=>setTimeout(r,1500))])}catch(e){}
+ if(job.dead())return null;
+ // Aquarell: mit Filter, sonst ohne, sonst Papierstreifen
+ // oben 24 Einheiten leerer Himmel weniger (das Bild wird sonst sehr hoch); Sonne und Mond bleiben ganz, ihr oberer Rand liegt nie über y=27
+ const SKY=24,AH=Math.round((290-SKY)*U);let art=null,lv=lvMin||0;
+ // Wo die Schrift auf dem Bild schlecht stünde (hell auf hellem Tagbild, dunkel eingestellt; dunkel auf Nachtbild, hell eingestellt), endet das Bild vor der ersten Zeile
+ const clash=dark!==(a[1]===3),FE=clash?(246-SKY+4)*U:AH,FL=clash?40*U:34*U;
+ for(;lv<2&&!art;lv++){art=await shotArt(h,lv,W,AH,SKY,FE,FL,job);if(job.dead())return null;if(art)break}
+ const cv=document.createElement("canvas"),x=cv.getContext("2d"),ops=[],cx=W/2,CW=340*U,top=art?246-SKY:64;let y=top*U,low=0,wide=0;
+ // Absatz: Wörter umbrechen, mittig; Zeilenhöhe lh (× Schriftgröße, 0 = normal), Grundlinie wie CSS (halber Durchschuss)
+ const para=(toks,wt,px,lh,col,o)=>{o=o||{};const em=px*U,f=wt+" "+em.toFixed(2)+"px "+FAM;x.font=f;
+  const mm=x.measureText("Hg"),asc=mm.fontBoundingBoxAscent||em*.85,des=mm.fontBoundingBoxDescent||em*.3,LH=lh?lh*em:asc+des,base=(LH-asc-des)/2+asc,
+   sp=x.measureText(" ").width,wd=t=>t.a?em:x.measureText(t.s).width,mx=o.max||CW,lines=shotWrap(toks,mx,wd,sp,o.bal);
+  lines.forEach((ln,j)=>{const by=y+j*LH+base;let px0=cx-ln.w/2;const pos=ln.t.map((t,q)=>{if(q&&!t.g)px0+=sp;const p=[t,px0];px0+=wd(t);return p});
+   wide=Math.max(wide,ln.w-mx);low=Math.max(low,by+des);
+   ops.push(()=>{x.font=f;x.fillStyle=x.strokeStyle=col;x.globalAlpha=o.al||1;pos.forEach(p=>{if(!p[0].a){x.fillText(p[0].s,p[1],by);return}
+    try{x.save();x.translate(p[1],by+(druck?.03:.07)*em-.6*em);x.scale(em/24,em/24);x.lineWidth=o.aw||1.75;x.lineCap=x.lineJoin="round";x.stroke(new Path2D(ARWD));x.restore()}catch(e){}});x.globalAlpha=1})});
+  y+=lines.length*LH;return{asc:asc,des:des}};
+ const words=shotWords;
+ // Titel auf dem Himmel (Farbe nach dem Bild wie auf der Seite: nachts hell); ohne Bild dunkel auf Papier
+ {const sv=y;y=14*U;para([{s:S.head}],700,27*K,0,art&&a[1]===3?"#FAF8F2":art?"#22313A":P.ink);y=sv}
+ para(words(S.day),400,22*K,1.1,P.soft);
+ para([...words(L.a),ARWT,...words(L.b)],700,27*K,druck?1.22:1.05,P.ink,{aw:2.3});y+=2*U;
+ // Streifen der Etappe (wie strip(), ohne den Kreis des GPS-Standorts)
+ {const sy=y,sx=cx-170*U;ops.push(()=>{try{x.save();x.translate(sx,sy);x.scale(U,U);let d="M14 "+SY(L,0).toFixed(1);for(let k=1;k<=40;k++){const kk=L.km*k/40;d+="L"+SX(L,kk).toFixed(1)+" "+SY(L,kk).toFixed(1)}
+  x.strokeStyle=P.ink;x.lineWidth=1.5;x.lineCap=x.lineJoin="round";x.setLineDash([1,7]);x.stroke(new Path2D(d));x.setLineDash([]);x.fillStyle=P.ink;x.globalAlpha=.55;
+  CARDS.forEach(q=>{if(q[0]===c[0]){x.beginPath();x.arc(SX(L,q[1]),SY(L,q[1]),2.2,0,7);x.fill()}});x.globalAlpha=1;
+  x.fillStyle=P.acc;x.beginPath();x.arc(SX(L,c[1]),SY(L,c[1]),6.5,0,7);x.fill();x.restore()}catch(e){}});y+=38*U}
+ y-=2*U;para(words(S.km),400,21*K,1.15,P.soft);y+=10*U;
+ // Rubrik: die leicht schiefe, unregelmäßig gerundete Pille (Radien wie .cat, Überlauf wie CSS verkleinert)
+ {const em=22*K*U,f="700 "+em.toFixed(2)+"px "+FAM;x.font=f;const t=S.cat,mm=x.measureText(t),asc=mm.fontBoundingBoxAscent||em*.85,des=mm.fontBoundingBoxDescent||em*.3,
+   pw=mm.width+36*U,ph=asc+des+4*U,py=y,bg=dark?mix(P.paper,wash,.17):wash;
+  const r=[[40,30],[28,44],[44,28],[30,40]].map(q=>[q[0]*U,q[1]*U]),sc=Math.min(1,pw/(r[0][0]+r[1][0]),pw/(r[3][0]+r[2][0]),ph/(r[0][1]+r[3][1]),ph/(r[1][1]+r[2][1])),rr=r.map(q=>[q[0]*sc,q[1]*sc]);
+  ops.push(()=>{x.save();x.translate(cx,py+ph/2);x.rotate(-1.5*Math.PI/180);x.translate(-pw/2,-ph/2);x.fillStyle=bg;x.beginPath();
+   x.moveTo(rr[0][0],0);x.lineTo(pw-rr[1][0],0);x.ellipse(pw-rr[1][0],rr[1][1],rr[1][0],rr[1][1],0,-Math.PI/2,0);x.lineTo(pw,ph-rr[2][1]);x.ellipse(pw-rr[2][0],ph-rr[2][1],rr[2][0],rr[2][1],0,0,Math.PI/2);
+   x.lineTo(rr[3][0],ph);x.ellipse(rr[3][0],ph-rr[3][1],rr[3][0],rr[3][1],0,Math.PI/2,Math.PI);x.lineTo(0,rr[0][1]);x.ellipse(rr[0][0],rr[0][1],rr[0][0],rr[0][1],0,Math.PI,Math.PI*1.5);x.closePath();x.fill();
+   x.font=f;x.fillStyle=P.catInk;x.fillText(t,18*U,U+asc);x.restore()});y+=ph+3*U}
+ y+=8*U;para(words(tx[0]),700,40*K,druck?1.22:1,P.ink,{bal:true});y+=8*U;
+ // Kartentext: immer die Größe „groß“ (--fs 30px; Druckschrift ×.74 wie .text), nie die eingestellte, nie von fit() verkleinert
+ para(words(tx[1]),druck?400:500,druck?30*.74:30,druck?1.4:1.16,P.ink,{bal:true});
+ // ganz unten leise die Adresse (der Link selbst steht unter dem Bild in der Nachricht)
+ let foot="";try{if(/^https?:$/.test(location.protocol))foot=(location.host+location.pathname).replace(/\/(index\.html)?$/,"")}catch(e){}
+ if(foot){y+=30*U;para([{s:foot}],400,17*K,1.2,P.soft,{al:.8});y+=22*U}else y+=40*U;
+ const H=Math.ceil(Math.max(y,low+20*U));if(job.dead())return null;
+ cv.width=W;cv.height=H;x.textAlign="left";x.textBaseline="alphabetic";
+ x.fillStyle=P.paper;x.fillRect(0,0,W,H);
+ if(art){if(dark&&a[1]!==3){const g=x.createLinearGradient(0,0,0,AH);g.addColorStop(0,"#FAF8F2");g.addColorStop(Math.max(0,(FE-FL)/AH),"#FAF8F2");g.addColorStop(Math.min(1,FE/AH),"#FAF8F200");x.fillStyle=g;x.fillRect(0,0,W,AH)}
+  x.drawImage(art,0,0);art.width=0}
+ ops.forEach(f=>f());
+ let blob=null;try{blob=await new Promise((res,rej)=>cv.toBlob(b=>b?res(b):rej(new Error("toBlob")),SHOT_TYPE,SHOT_Q))}catch(e){blob=null}
+ cv.width=0;
+ // Bemaltes Canvas nicht exportierbar (z. B. ein Browser, der SVG-Bilder als fremd wertet): noch einmal ohne Aquarell
+ if(!blob)return lv<2&&!lvMin?cardShot(i,job,2):null;
+ const name="roadtrip-"+(c[0]+1)+"-"+shotSlug(tx[0])+(SHOT_TYPE==="image/png"?".png":".jpg");let file=null;
+ try{file=new File([blob],name,{type:blob.type||SHOT_TYPE})}catch(e){}
+ return{key:job.k,i:i,blob:blob,file:file,name:name,type:blob.type||SHOT_TYPE,w:W,h:H,lv:art?lv:2,ms:Math.round(performance.now()-t0),bottom:Math.ceil(low),wide:wide}}
+// Ein Zeichenauftrag für Schlüssel k; ein zweiter Auftrag für denselben Schlüssel hängt sich an. tap = vom Antippen (wird nicht abgebrochen)
+function shotBusy(){const B=document.body.classList;return B.contains("home")||B.contains("swp")||!!X||!!G||!!SH||document.visibilityState==="hidden"}
+function shotJob(i,k,tap){if(SJOB&&SJOB.k===k){if(tap)SJOB.tap=1;return SJOB.p}
+ const j={k:k,i:i,tap:tap?1:0,cut:0};j.dead=()=>{if(j.tap)return false;try{if(shotBusy()||shotKey(idx)!==k)j.cut=1}catch(e){j.cut=1}return !!j.cut};SJOB=j;
+ j.p=cardShot(i,j).catch(()=>null).then(r=>{if(SJOB===j)SJOB=null;if(!r&&!j.cut)SFAIL=k;
+  let cur=false;try{cur=shotKey(idx)===k}catch(e){}if(r&&cur)SIMG=r;return r});return j.p}
+// Vorbereiten im Leerlauf, nachdem eine Karte liegt: nie während einer Bewegung, nie bei verdeckter Seite oder offenem Blatt, nicht kurz bevor
+// das Mitfahren zur nächsten Karte wechselt. Höchstens ein fertiges Bild; ein veraltetes fällt sofort weg.
+// cardAt() wechselt, sobald die nächste Karte 1,5 km voraus liegt (nextAfter() misst bis zu ihr): „gleich“ = höchstens 0,6 km davor
+function soonNext(){if(!follow||!here||here.d>80)return false;const n=nextAfter(here.leg,here.km);return n!==null&&n<2.1}
+function shotSoon(ms){try{if(SIMG&&SIMG.key!==shotKey(idx))SIMG=null}catch(e){SIMG=null}if(simgT)return;
+ simgT=setTimeout(()=>{simgT=0;const r=window.requestIdleCallback;r?r(shotIdle,{timeout:1500}):shotIdle()},ms||900)}
+function shotIdle(){try{if(document.body.classList.contains("home"))return;if(shotBusy()||soonNext()){shotSoon(1500);return}
+ const k=shotKey(idx);if((SIMG&&SIMG.key===k)||(SJOB&&SJOB.k===k)||SFAIL===k||!shotOK())return;
+ shotJob(idx,k,0).then(r=>{if(!r&&SJOB===null&&SFAIL!==k)shotSoon(1500)})}catch(e){}}
+function shotOK(){try{return !!(window.HTMLCanvasElement&&HTMLCanvasElement.prototype.toBlob&&window.Promise&&window.Path2D)}catch(e){return false}}
+function shBusy(on){try{$("shareBtn").classList.toggle("busy",on);$("shWait").hidden=!on}catch(e){}}
+// Vorschau im Blatt: Bild als Objekt-URL (beim Schließen wieder freigegeben), daneben speichern und, wo es geht, kopieren
+// Bild kopieren: die Zwischenablage nimmt verlässlich nur PNG, darum wird das JPEG beim Antippen umgewandelt (als Promise, damit die Geste gilt)
+function clipImg(){try{return !!(navigator.clipboard&&navigator.clipboard.write&&window.ClipboardItem&&window.createImageBitmap&&(!ClipboardItem.supports||ClipboardItem.supports("image/png")))}catch(e){return false}}
+function shPic(r){const P=$("shPic"),I=$("shImg");if(shPrevU){try{URL.revokeObjectURL(shPrevU)}catch(e){}shPrevU=""}
+ if(!r){if(P)P.hidden=true;if(I)I.removeAttribute("src");if(SHD)SHD.img=null;return}
+ try{shPrevU=URL.createObjectURL(r.blob);I.style.aspectRatio=r.w+"/"+r.h;I.src=shPrevU;I.alt=T("shImgAlt");$("shCopyImg").hidden=!clipImg();P.hidden=false}catch(e){P.hidden=true}}
+function saveShot(){const r=SHD&&SHD.img;if(!r)return;try{const u=URL.createObjectURL(r.blob),a=document.createElement("a");a.href=u;a.download=r.name;a.style.display="none";
+ ($("share")||document.body).appendChild(a);a.click();a.remove();setTimeout(()=>{try{URL.revokeObjectURL(u)}catch(e){}},4000)}catch(e){}}
+function copyShot(){const r=SHD&&SHD.img,say=k=>{try{$("shDone").textContent=T(k)}catch(e){}};if(!r)return;
+ const png=r.type==="image/png"?Promise.resolve(r.blob):createImageBitmap(r.blob).then(im=>new Promise((res,rej)=>{const c=document.createElement("canvas");c.width=im.width;c.height=im.height;
+  c.getContext("2d").drawImage(im,0,0);try{im.close()}catch(e){}c.toBlob(b=>{c.width=0;b?res(b):rej(new Error("png"))},"image/png")}));
+ try{navigator.clipboard.write([new ClipboardItem({"image/png":png})]).then(()=>say("copied"),()=>say("noCopy"))}catch(e){say("noCopy")}}
 try{const b=$("shareBtn"),h=$("shareHome");b.addEventListener("click",()=>share(false,b));h.addEventListener("click",()=>share(true,h));
- $("shCopy").addEventListener("click",copyShare);
+ $("shCopy").addEventListener("click",copyShare);$("shSave").addEventListener("click",saveShot);$("shCopyImg").addEventListener("click",copyShot);
  // Nach WhatsApp oder E-Mail schließt das Blatt (der Link öffnet die App oder einen neuen Tab)
  ["shWa","shMail"].forEach(id=>$(id).addEventListener("click",()=>{if(SH&&SH.id==="share")setTimeout(()=>closeSheet(),0)}));
  // iPhone, iPad und Mac kennen das Teilen-Zeichen als Kasten mit Pfeil, Android und der Rest als drei verbundene Punkte

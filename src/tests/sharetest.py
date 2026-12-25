@@ -14,6 +14,12 @@ from playwright.async_api import async_playwright
 # hashchange; offline (Service Worker, Server aus) auch. file:// teilt Text ohne Link. Knopf ganz sichtbar (nicht unter der Leiste, ≥ 44 px) bei
 # 412×915 und 360×640, beiden Schriften, Sprachen, drei Textgrößen, hell und dunkel; Kontrast über Tag-, Abend- und Nachtbild (Pixel unter dem Knopf);
 # Wischen, das auf dem Knopf beginnt, blättert und teilt nicht; Teilen malt keine Bilder neu und ruft kein fit(); keine Fehler, keine fremden Adressen.
+# Bild der Karte (13.): geteilt wird eine JPEG-Datei (Name, Größe) mit der Unterschrift „Titel\nLink“ ohne eigenes url-Feld, vorbereitet und aus dem Klick heraus;
+# im Browser dekodiert: Maße, nicht leer, Aquarell wirklich gemalt, Filter erhalten (Korn gegen die flache Fassung); pixelgleich bei allen drei Textgrößen;
+# Sprache/Schrift/hell-dunkel/Tageszeit verwerfen das vorbereitete Bild, das nächste Teilen zeigt den neuen Stand; Vorbereiten nur nach dem Landen, nie beim Wischen,
+# nicht auf der Startseite, nicht kurz vor dem Kartenwechsel beim Mitfahren, malt nichts neu, kein fit(); „Bild wird erstellt …“ nach 300 ms; Mitfahren wechselt
+# währenddessen → die angetippte Karte wird geteilt; ohne navigator.share Blatt mit Vorschau, Bild speichern (Download), Bild kopieren (PNG), Objekt-URLs freigegeben;
+# NotAllowedError → Blatt, Bild bleibt; Abstufung ohne Filter / ohne Bild; nichts exportierbar → Text; offline. canShare ohne Dateien → Text wie bisher.
 # Seite von einem lokalen Server unter /roadtrip-fun-facts/ (wie offlinetest.py). Uhr fest (siehe sheettest.py).
 # Schreibt Bildschirmfotos share-*.png ins aktuelle Verzeichnis. Aufruf: python3 src/tests/sharetest.py
 SUB = '/roadtrip-fun-facts/'
@@ -40,16 +46,18 @@ class Server:
         threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
     def stop(self): self.httpd.shutdown(); self.httpd.server_close()
 
-# navigator.share nachgebildet: zeichnet jedes Argument auf (window.__sh); __shMode: ok | abort | throw (wirft sofort) | reject (NotAllowedError) | none (fehlt)
+# navigator.share nachgebildet: zeichnet jedes Argument auf (window.__sh; Dateien als name/type/size, die Datei selbst in window.__shFiles; window.__shEv = noch im Klick aufgerufen);
+# __shMode: ok | abort | throw (wirft sofort) | reject (NotAllowedError) | none (fehlt) | nofiles (canShare lehnt Dateien ab)
 # Ortung und Erlaubnis nachgebildet und gezählt (__geo.w = watchPosition, __geo.g = getCurrentPosition); Erlaubnis aus localStorage.__perm
-STUB = """(()=>{window.__sh=[];window.__shMode=localStorage.getItem('__shMode')||'ok';
- const f=function(d){window.__sh.push(JSON.parse(JSON.stringify(d)));const m=window.__shMode;
+STUB = """(()=>{window.__sh=[];window.__shFiles=null;window.__shMode=localStorage.getItem('__shMode')||'ok';
+ const f=function(d){const o=JSON.parse(JSON.stringify(d));if(d.files){o.files=[...d.files].map(x=>({name:x.name,type:x.type,size:x.size}));window.__shFiles=[...d.files]}
+  (window.__shEv=window.__shEv||[]).push(!!(window.event&&window.event.type==='click'));window.__sh.push(o);const m=window.__shMode;
   if(m==='abort')return Promise.reject(new DOMException('Share canceled','AbortError'));
   if(m==='throw')throw new TypeError('share blocked');
   if(m==='reject')return Promise.reject(new DOMException('Permission denied','NotAllowedError'));
   return Promise.resolve()};
  Object.defineProperty(navigator,'share',{configurable:true,get:()=>window.__shMode==='none'?undefined:f});
- Object.defineProperty(navigator,'canShare',{configurable:true,get:()=>window.__shMode==='none'?undefined:(()=>true)});
+ Object.defineProperty(navigator,'canShare',{configurable:true,get:()=>window.__shMode==='none'?undefined:(d=>!(window.__shMode==='nofiles'&&d&&d.files))});
  const G={w:0,g:0};window.__geo=G;
  Object.defineProperty(navigator,'geolocation',{value:{watchPosition(){G.w++;return 1},clearWatch(){},getCurrentPosition(){G.g++}},configurable:true});
  Object.defineProperty(navigator,'permissions',{value:{query:()=>Promise.resolve({state:localStorage.getItem('__perm')||'prompt'})},configurable:true})})()"""
@@ -73,6 +81,25 @@ CONTRAST = """async([b64,fg,bg])=>{const bin=atob(b64),u=new Uint8Array(bin.leng
  const R=c.width/2;for(let j=0;j<c.height;j++)for(let i=0;i<c.width;i++){if(Math.hypot(i+.5-R,j+.5-R)>R*.82)continue;const k=(j*c.width+i)*4;
   const m=[0,1,2].map(q=>B[q]*a+d[k+q]*(1-a)),lb=L(m[0],m[1],m[2]);out.push((Math.max(lf,lb)+.05)/(Math.min(lf,lb)+.05))}
  out.sort((p,q)=>p-q);return [out[Math.floor(out.length*.05)],out[0],out.length]}"""
+
+# Bild auswerten (im Browser dekodiert): Maße, Streuung der Helligkeit im Bildteil und im Textteil, Korn (mittlerer Unterschied waagerechter Nachbarpixel)
+# im Himmel unter dem Titel, Mittelwert, SHA-256 der Bytes. which: 'file' = zuletzt geteilte Datei, 'simg' = vorbereitetes Bild
+IMG = """async(which)=>{const B=which==='file'?__shFiles[0]:SIMG.blob,im=await createImageBitmap(B),c=document.createElement('canvas');c.width=im.width;c.height=im.height;
+ const x=c.getContext('2d');x.drawImage(im,0,0);const W=im.width;
+ const reg=(y0,y1)=>{const d=x.getImageData(0,y0,W,y1-y0).data;let n=0,m=0,q=0,g=0,gn=0,p=0;for(let i=0;i<d.length;i+=4){const l=.3*d[i]+.59*d[i+1]+.11*d[i+2];m+=l;q+=l*l;n++;
+  if((i/4)%W){g+=Math.abs(l-(.3*d[i-4]+.59*d[i-3]+.11*d[i-2]));gn++}}m/=n;return {sd:Math.round(Math.sqrt(q/n-m*m)*10)/10,mean:Math.round(m),grain:Math.round(g/gn*100)/100}};
+ const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',await B.arrayBuffer()))].map(v=>v.toString(16).padStart(2,'0')).join('').slice(0,16);
+ const px=x.getImageData(0,0,W,im.height).data,ph=[...new Uint8Array(await crypto.subtle.digest('SHA-256',px.buffer))].map(v=>v.toString(16).padStart(2,'0')).join('').slice(0,16);
+ return {w:W,h:im.height,pic:reg(140,560),sky:reg(150,230),text:reg(Math.round(im.height*.62),Math.round(im.height*.86)),hash:h,pix:ph,size:B.size,type:B.type}}"""
+# Bilder als data:-SVG scheitern lassen oder verzögern: __svgFail = 'filter' (nur mit Aquarellfilter) | 'all'; __svgDelay = ms
+SVGSTUB = """(()=>{const d=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');Object.defineProperty(HTMLImageElement.prototype,'src',{configurable:true,get(){return d.get.call(this)},
+ set(v){const s=String(v);if(s.startsWith('data:image/svg+xml')){const f=window.__svgFail;
+  if(f==='all'||(f==='filter'&&decodeURIComponent(s).includes('filter="url(#wc)"'))){setTimeout(()=>this.onerror&&this.onerror(new Event('error')),0);return}
+  if(window.__svgDelay){setTimeout(()=>d.set.call(this,v),window.__svgDelay);return}}d.set.call(this,v)}})})()"""
+# Objekt-URLs zählen (angelegt/freigegeben)
+URLSPY = """(()=>{window.__ou={c:0,r:0};const c=URL.createObjectURL,r=URL.revokeObjectURL;URL.createObjectURL=function(b){__ou.c++;return c.call(URL,b)};URL.revokeObjectURL=function(u){__ou.r++;return r.call(URL,u)}})()"""
+# Vorbereiten protokollieren: [Zeit, Karte, während einer Bewegung?, Antippen?]
+SHOTSPY = """(()=>{if(window.__shotLog)return 0;window.__shotLog=[];const o=shotJob;window.shotJob=function(i,k,tap){if(!(SJOB&&SJOB.k===k))__shotLog.push([Math.round(performance.now()),i,document.body.classList.contains('swp')||!!G||!!X,tap?1:0]);return o(i,k,tap)};return 0})()"""
 
 async def touch(cdp, pts, ms=300):
     x, y = pts[0]
@@ -130,6 +157,13 @@ async def main():
             t, x = ((c[5] or c[3]), (c[6] or c[4])) if lg == 'en' else (c[3], c[4])
             cl = (f"Roadtrip Cards · Leg {c[0] + 1}: {L['a']} → {L['b']}, km {c[1]}" if lg == 'en' else f"Roadtrip-Karten · Etappe {c[0] + 1}: {L['a']} → {L['b']}, km {c[1]}")
             return t, f"{t}\n\n{x}\n\n{cl}", (URL + '#k=' + card_key(c)) if link else None
+        def slug(t):
+            import unicodedata, re
+            t = t.lower().replace('ä', 'ae').replace('ö', 'oe').replace('ü', 'ue').replace('ß', 'ss')
+            t = ''.join(ch for ch in unicodedata.normalize('NFKD', t) if not unicodedata.combining(ch))
+            t = re.sub(r'[^a-z0-9]+', '-', t).lstrip('-')[:48].rstrip('-')
+            return t or 'card'
+        def fname(i, lg): c = CARDS[i]; return f"roadtrip-{c[0] + 1}-{slug(expect(i, lg)[0])}.jpg"
         find = lambda f: next(i for i, c in enumerate(CARDS) if f(c))
         SPECIAL = sorted({find(lambda c: 'ġ' in c[4] + c[6]), find(lambda c: 'Ł' in c[4] + c[6]), find(lambda c: any(ch in c[3] for ch in 'äöüß') and '„' in c[4]),
                           find(lambda c: '’' in c[5] and '"' not in c[5])})
@@ -137,26 +171,37 @@ async def main():
         keys = [card_key(c) for c in CARDS]
         check(len(set(keys)) == N, f'card keys unique: {len(set(keys))} of {N}; special cards {SPECIAL}')
 
-        # --- 1. Karte teilen: Titel, Text, Link in beiden Sprachen ---
+        # --- 1. Karte teilen: Bild (vorbereitet, aus dem Antippen heraus) mit Unterschrift Titel + Link; ohne Dateien wie bisher Titel, Text, Link ---
         for lg in ('en', 'de'):
             ctx, pg = await page(lang=lg, card=0); await pg.evaluate(SPY)
             bad = []
             for i in SAMPLE:
-                await pg.evaluate(f"show({i})"); await pg.wait_for_timeout(600)   # Nachbarn erst fertig vorbereiten lassen (prepSoon)
+                await pg.evaluate(f"show({i})"); await pg.wait_for_timeout(700)   # Nachbarn und Bild im Leerlauf vorbereiten lassen (900 ms + Leerlauf, bis 1,5 s)
+                try: await pg.wait_for_function("!!SIMG&&SIMG.key===shotKey(idx)", timeout=4000); ready = True
+                except Exception: ready = False
                 a0 = await pg.evaluate(ART)
-                await pg.tap('#shareBtn'); await pg.wait_for_timeout(250)
-                s = await st(pg); a1 = await pg.evaluate(ART)
+                await pg.tap('#shareBtn'); await pg.wait_for_timeout(300)
+                s = await st(pg); a1 = await pg.evaluate(ART); ev = await pg.evaluate("__shEv[__shEv.length-1]")
                 t, x, u = expect(i, lg)
-                got = s['last'] or {}
-                if not (got.get('title') == t and got.get('text') == x and got.get('url') == u and s['idx'] == i and not s['open'] and a0 == a1): bad.append((i, got, u, a0 == a1))
+                got = s['last'] or {}; f = (got.get('files') or [{}])[0]
+                if not (ready and ev and got.get('title') == t and got.get('text') == t + '\n' + u and 'url' not in got and f.get('type') == 'image/jpeg' and f.get('name') == fname(i, lg)
+                        and 10240 < f.get('size', 0) < 1.5e6 and s['idx'] == i and not s['open'] and a0 == a1): bad.append((i, ready, ev, got, u, a0 == a1))
                 await pg.wait_for_timeout(700)
-            check(not bad, f'{lg}: card share passes title/text/url for cards {SAMPLE} (first, middle, last, special characters); no picture repaint, no fit(), card stays: {bad[:2]}')
-            if lg == 'de':
-                await pg.evaluate(f"show({SPECIAL[0]})"); await pg.tap('#shareBtn'); await pg.wait_for_timeout(250)
-                print('     example (de):', json.dumps((await st(pg))['last'], ensure_ascii=False))
-            else:
-                await pg.evaluate("show(CARDS.findIndex(c=>c[0]===5)+3)"); await pg.tap('#shareBtn'); await pg.wait_for_timeout(250)
-                print('     example (en):', json.dumps((await st(pg))['last'], ensure_ascii=False))
+            check(not bad, f'{lg}: card share passes a JPEG file (right name, 10 KB-1.5 MB) + caption "title\\nlink" (no separate url) for cards {SAMPLE}; picture prepared before the tap, '
+                           f'share called inside the click; no picture repaint, no fit(), card stays: {bad[:2]}')
+            await pg.evaluate(f"show({SPECIAL[0] if lg == 'de' else 'CARDS.findIndex(c=>c[0]===5)+3'})"); await pg.wait_for_timeout(1600)
+            await pg.tap('#shareBtn'); await pg.wait_for_timeout(300)
+            print(f'     example ({lg}):', json.dumps((await st(pg))['last'], ensure_ascii=False))
+            await ctx.close()
+            # Dateien gehen nicht (canShare lehnt ab): Text wie bisher
+            ctx, pg = await page(lang=lg, card=0, mode='nofiles'); bad = []
+            for i in SAMPLE:
+                await pg.evaluate(f"show({i})"); await pg.wait_for_timeout(1000)
+                await pg.tap('#shareBtn'); await pg.wait_for_timeout(300)
+                s = await st(pg); t, x, u = expect(i, lg)
+                if s['last'] != {'title': t, 'text': x, 'url': u} or s['open']: bad.append((i, s['last']))
+                await pg.wait_for_timeout(600)
+            check(not bad, f'{lg}: canShare refuses files -> text share exactly as before (title, text, url) for {SAMPLE}: {bad[:2]}')
             await ctx.close()
 
         # --- 2. Startseite teilen: Link auf die Seite ---
@@ -171,7 +216,7 @@ async def main():
         # --- 3. Abbrechen still, andere Fehler und fehlendes navigator.share → Blatt ---
         for mode in ('abort', 'throw', 'reject', 'none'):
             ctx, pg = await page(card=40, mode=mode)
-            await pg.tap('#shareBtn'); await pg.wait_for_timeout(450)
+            await pg.tap('#shareBtn'); await pg.wait_for_timeout(700)
             s = await st(pg)
             if mode == 'abort': check(s['n'] == 1 and not s['open'] and s['sh'] is None and not s['lock'], f'AbortError (user cancelled): silent, no sheet ({s["n"]} share call, open {s["open"]})')
             else: check(s['open'] and s['modal'] and s['sh'] == 'share' and s['inside'] and s['lock'], f'{mode}: fallback sheet opens as a modal bottom sheet, focus inside, page locked (share calls {s["n"]})')
@@ -283,8 +328,10 @@ async def main():
 
         # --- 7. file://: Text ohne Link, Kartenlink geht auch ---
         ctx, pg = await page(url=FILE, card=SPECIAL[1])
-        await pg.tap('#shareBtn'); await pg.wait_for_timeout(250); s = await st(pg); t, x, _ = expect(SPECIAL[1], 'en')
-        check(s['last'] == {'title': t, 'text': x}, f'file://: shares title and text without a link ({sorted((s["last"] or {}).keys())})')
+        await pg.wait_for_timeout(1200); await pg.tap('#shareBtn'); await pg.wait_for_timeout(300); s = await st(pg); t, x, _ = expect(SPECIAL[1], 'en')
+        lst = s['last'] or {}
+        check(lst.get('title') == t and lst.get('text') == t and 'url' not in lst and (lst.get('files') or [{}])[0].get('type') == 'image/jpeg',
+              f'file://: shares the picture with the title as caption, no link ({sorted(lst.keys())}, text {lst.get("text")!r})')
         await pg.evaluate("window.__shMode='none'"); await pg.wait_for_timeout(700); await pg.tap('#shareBtn'); await pg.wait_for_timeout(450); s = await st(pg)
         check(s['open'] and parse_qs(urlsplit(s['wa']).query).get('text') == [x], 'file:// fallback sheet: WhatsApp text without a link')
         await ctx.close()
@@ -362,6 +409,177 @@ async def main():
                     if vw == 412 and lg == 'de': await pg.screenshot(path=f'share-home-{font}-de.png')
                     await ctx.close()
 
+        # --- 13. Das Bild: Inhalt, Abstufung, Vorbereiten, Einstellungen, Blatt mit Vorschau, Speichern/Kopieren, Fehlerwege ---
+        async def ready(pg, ms=4000):
+            try: await pg.wait_for_function("!!SIMG&&SIMG.key===shotKey(idx)", timeout=ms); return True
+            except Exception: return False
+        async def setsize(pg, v):
+            await pg.evaluate(f"document.querySelector('#optsBody button[data-groesse=\"{v}\"]').click()")
+        async def setfont(pg, v):
+            await pg.evaluate(f"document.querySelector('#optsBody button[data-schrift=\"{v}\"]').click()")
+        CARD = SPECIAL[2]
+        for lg in ('en', 'de'):
+            ctx, pg = await page(lang=lg, card=CARD); await pg.evaluate(SPY)
+            ok_r = await ready(pg); meta = await pg.evaluate("({lv:SIMG.lv,ms:SIMG.ms,w:SIMG.w,h:SIMG.h})")
+            a0 = await pg.evaluate(ART)
+            await pg.tap('#shareBtn'); await pg.wait_for_timeout(300); s = await st(pg)
+            im = await pg.evaluate(IMG, 'file'); a1 = await pg.evaluate(ART)
+            t, x, u = expect(CARD, lg); lst = s['last'] or {}
+            check(ok_r and im['w'] == 1080 and 1400 < im['h'] < 3200 and im['pic']['sd'] > 8 and im['text']['sd'] > 8 and lst.get('text') == f'{t}\n{u}' and lst['text'].split('\n')[-1] == u
+                  and meta['lv'] == 0 and a0 == a1,
+                  f'{lg}: shared picture decodes to {im["w"]}x{im["h"]} ({im["size"] // 1024} KB, {im["type"]}), not blank (spread picture {im["pic"]["sd"]}, text {im["text"]["sd"]}), '
+                  f'watercolour SVG really rasterised (level {meta["lv"]}), caption ends with the deep link on its own line; generated in {meta["ms"]} ms; pictures/fit untouched {a0 == a1}')
+            if lg == 'en':
+                # Aquarellfilter erhalten? Korn im Himmel mit Filter gegen dasselbe Bild ohne Filter
+                flat = await pg.evaluate("""async()=>{const o=shotArt;window.shotArt=(h,lv,...a)=>lv===0?Promise.resolve(null):o(h,lv,...a);const r=await cardShot(idx,{k:'t',dead:()=>false});window.shotArt=o;
+                  const k=SIMG;SIMG=r;return k}""")
+                im_flat = await pg.evaluate(IMG, 'simg'); lv1 = await pg.evaluate("SIMG.lv")
+                check(lv1 == 1 and im['sky']['grain'] > im_flat['sky']['grain'] * 1.5, f'watercolour filter survived rasterisation in Chromium: grain in the sky {im["sky"]["grain"]} vs flat fallback {im_flat["sky"]["grain"]} (level {lv1})')
+            await ctx.close()
+
+        # Textgröße: das Bild ist bei normal / groß / sehr groß pixelgleich (und bytegleich), das vorbereitete Bild bleibt beim Umschalten erhalten
+        for font in ('hand', 'druck'):
+            ctx, pg = await page(card=CARD, font=font)
+            await ready(pg); await pg.evaluate("window.__s0=SIMG")
+            hs = []; kept = []
+            for v in ('normal', 'gross', 'sehrgross'):
+                await setsize(pg, v); await pg.wait_for_timeout(1300)
+                kept.append(await pg.evaluate("SIMG===__s0"))
+                r = await pg.evaluate("""async()=>{const r=await cardShot(idx,{k:'t',dead:()=>false});const k=SIMG;SIMG=r;return [r.h,r.lv]}""")
+                im = await pg.evaluate(IMG, 'simg'); await pg.evaluate("SIMG=__s0")
+                hs.append((v, r[0], im['pix'], im['hash']))
+            check(len({h[2] for h in hs}) == 1 and len({h[3] for h in hs}) == 1 and all(kept),
+                  f'{font}: picture identical under text size normal/large/very large (pixels and bytes: {[h[1:] for h in hs]}); prepared picture kept across text-size changes {kept}')
+            await ctx.close()
+
+        # Sprache, Schrift, hell/dunkel, Tageszeit: das vorbereitete Bild fällt weg, das nächste Teilen zeigt den neuen Zustand (Bild und Unterschrift)
+        ctx, pg = await page(card=CARD, look='hell')
+        await ready(pg); await pg.tap('#shareBtn'); await pg.wait_for_timeout(300)
+        base = await pg.evaluate(IMG, 'file'); last0 = (await st(pg))['last']; res = []
+        steps = [('language de', "setLang('de')"), ('font print', "document.querySelector('#optsBody button[data-schrift=\"druck\"]').click()"),
+                 ('dark', "setLook('dunkel',true)"), ('night mood', None)]
+        prev = base; keys_ = [await pg.evaluate("SIMG.key")]
+        for name, js in steps:
+            k0 = await pg.evaluate("SIMG&&SIMG.key")
+            if js: await pg.evaluate(js)
+            else: await pg.clock.set_fixed_time(NIGHT); await pg.evaluate("paint()")
+            gone = await pg.evaluate("!SIMG||SIMG.key!==" + json.dumps(k0))
+            ok_r = await ready(pg); await pg.wait_for_timeout(900)
+            await pg.tap('#shareBtn'); await pg.wait_for_timeout(300)
+            im = await pg.evaluate(IMG, 'file'); lst = (await st(pg))['last']; key = await pg.evaluate("SIMG.key")
+            res.append((name, gone, ok_r, im['hash'] != prev['hash'], key, lst['text'].split('\n')[0], (lst['files'] or [{}])[0].get('name'), im['text']['mean'])); keys_.append(key)
+            prev = im
+        de_t = expect(CARD, 'de')[0]
+        good = all(r[1] and r[2] and r[3] for r in res) and res[0][5] == de_t and res[0][6] == fname(CARD, 'de') and '|d|' in res[1][4] and '|n|' in res[2][4] and res[2][7] < base['text']['mean'] - 60 and keys_[4].split('|')[4] != keys_[3].split('|')[4]
+        check(good, f'switching language / font / appearance / mood discards the prepared picture and the next share carries the new state: {res}')
+        await ctx.close()
+
+        # Vorbereiten: erst wenn die Karte liegt, nie während eines Wischens; höchstens ein Bild; veraltetes fällt sofort weg; nicht auf der Startseite
+        ctx, pg = await page(card=300, vw=412, vh=915); cdp = await ctx.new_cdp_session(pg)
+        await pg.evaluate(SHOTSPY); await pg.evaluate(SPY); await ready(pg)
+        await pg.evaluate("__shotLog.length=0")
+        await pg.tap('#next'); await pg.wait_for_timeout(350); stale = await pg.evaluate("idx===301&&SIMG===null")
+        await pg.wait_for_timeout(2200); lg1 = await pg.evaluate("__shotLog.slice()"); r1 = await pg.evaluate("!!SIMG&&SIMG.i===idx&&SIMG.key===shotKey(idx)")
+        # Finger hält mitten im Wischen 3 s still: kein Vorbereiten
+        await pg.evaluate("__shotLog.length=0;SIMG=null")
+        await cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': 300, 'y': 500}]})
+        for k in range(1, 9):
+            await cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': 300 - k * 12, 'y': 502}]}); await asyncio.sleep(.02)
+        await pg.wait_for_timeout(3000); during = await pg.evaluate("__shotLog.slice()")
+        await cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': 60, 'y': 502}]})
+        await cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); await pg.wait_for_timeout(2500)
+        after = await pg.evaluate("[__shotLog.slice(),idx,!!SIMG&&SIMG.key===shotKey(idx)]"); a = await pg.evaluate(ART)
+        await pg.tap('#homeBtn'); await pg.wait_for_timeout(200); await pg.evaluate("__shotLog.length=0"); await pg.wait_for_timeout(2500); home = await pg.evaluate("__shotLog.length")
+        check(stale and r1 and lg1 and all(not e[2] for e in lg1) and lg1[0][1] == 301 and not during and after[1] == 302 and after[2] and after[0] and all(not e[2] for e in after[0]) and home == 0,
+              f'pre-render after landing only ({lg1}), stale picture dropped at once ({stale}), nothing while a finger holds a swipe for 3 s ({during}), after the swipe lands: {after[0]} ready {after[2]}; none on the start screen ({home})')
+        await ctx.close()
+
+        # Vorbereiten selbst malt keine Bildebene neu und ruft kein fit()
+        ctx, pg = await page(card=640); await pg.evaluate(SPY); await ready(pg); await pg.wait_for_timeout(500)
+        a0 = await pg.evaluate(ART); await pg.evaluate("SIMG=null;clearTimeout(simgT);simgT=0;shotSoon(10)"); r_ = await ready(pg); a1 = await pg.evaluate(ART)
+        check(r_ and a0 == a1, f'a pre-render repaints no picture layer and calls no fit() ({a0 == a1}: {a1})')
+        await ctx.close()
+
+        # Mitfahren: kurz vor dem Wechsel zur nächsten Karte wird nicht vorbereitet
+        ctx, pg = await page(card=300); await pg.evaluate(SHOTSPY); await ready(pg)
+        await pg.evaluate("""(()=>{const c=CARDS[idx],nk=CARDS[idx+1][1];here={leg:c[0],km:nk-1.8,d:1};follow=true;__shotLog.length=0;SIMG=null;clearTimeout(simgT);simgT=0;shotSoon(10)})()""")
+        await pg.wait_for_timeout(1500); near_ = await pg.evaluate("[__shotLog.length,nextAfter(here.leg,here.km)]")
+        await pg.evaluate("here.km-=1;shotSoon(10)"); await pg.wait_for_timeout(2000); far_ = await pg.evaluate("__shotLog.length")
+        await pg.evaluate("follow=false;here=null")
+        check(near_[0] == 0 and far_ >= 1, f'following, card switch 0.3 km ahead (nextAfter {near_[1]:.2f} km): no pre-render ({near_[0]}); 1.3 km ahead it prepares ({far_})')
+        await ctx.close()
+
+        # Nicht vorbereitet + langsam (600 ms): nach 300 ms „Preparing picture …“ am Knopf; Mitfahren wechselt währenddessen die Karte → geteilt wird die angetippte Karte (Bild und Text)
+        for lg in ('en', 'de'):
+            ctx, pg = await page(lang=lg, card=500); await pg.add_init_script(SVGSTUB); await pg.reload(); await pg.wait_for_timeout(300)
+            await pg.evaluate("window.__svgDelay=600;SIMG=null;clearTimeout(simgT);simgT=1")   # kein Vorbereiten
+            await pg.tap('#shareBtn'); await pg.wait_for_timeout(150)
+            w0 = await pg.evaluate("$('shWait').hidden")
+            await pg.evaluate("arrive(idx+1)"); await pg.wait_for_timeout(350)
+            w1 = await pg.evaluate("[!$('shWait').hidden,$('shWait').textContent,$('shareBtn').classList.contains('busy'),getComputedStyle($('shWait')).fontFamily.split(',')[0]]")
+            await pg.wait_for_timeout(1500); s = await st(pg); w2 = await pg.evaluate("[$('shWait').hidden,idx,SIMG&&SIMG.i]")
+            t, x, u = expect(500, lg); lst = s['last'] or {}
+            check(w0 and w1[0] and w1[2] and w1[1] == ('Preparing picture …' if lg == 'en' else 'Bild wird erstellt …') and w2[0] and w2[1] == 501 and lst.get('text') == f'{t}\n{u}'
+                  and (lst.get('files') or [{}])[0].get('name') == fname(500, lg) and w2[2] != 500,
+                  f'{lg}: slow picture: no label before 300 ms ({w0}), then {w1[1]!r} ({w1[3]}), gone afterwards; following switched to card {w2[1]} meanwhile -> shared the tapped card 500 '
+                  f'({lst.get("files")}), its picture not kept as prepared ({w2[2]})')
+            await ctx.close()
+
+        # Teilen fehlt: Blatt mit Vorschau; Bild speichern = Download mit richtigem Namen; Bild kopieren = PNG in der Zwischenablage; Objekt-URLs werden freigegeben
+        for vw, vh in ((360, 640), (412, 915)):
+            for lg in ('en', 'de'):
+                ctx, pg = await page(lang=lg, card=CARD, mode='none', vw=vw, vh=vh); await pg.add_init_script(URLSPY); await pg.reload(); await pg.wait_for_timeout(300)
+                await ready(pg); await pg.tap('#shareBtn'); await pg.wait_for_timeout(500)
+                pv = await pg.evaluate("""(()=>{const i=$('shImg'),r=i.getBoundingClientRect(),d=$('share').getBoundingClientRect(),b=$('share').querySelector('.sheetBody');
+                  return {vis:!$('shPic').hidden,nw:i.naturalWidth,w:r.width,h:r.height,top:r.top-d.top,save:$('shSave').textContent.trim(),copy:!$('shCopyImg').hidden&&$('shCopyImg').textContent.trim(),
+                   scroll:b.scrollHeight-b.clientHeight,sheetH:d.height,vh:innerHeight,fam:getComputedStyle($('shSave')).fontFamily.split(',')[0]}})()""")
+                await pg.screenshot(path=f'share-sheet-preview-{lg}-{vw}x{vh}.png')
+                async with pg.expect_download() as dl: await pg.tap('#shSave')
+                d = await dl.value; dn = d.suggested_filename
+                await pg.tap('#shCopyImg'); await pg.wait_for_timeout(600)
+                clip = await pg.evaluate("navigator.clipboard.read().then(it=>it.flatMap(i=>i.types)).catch(e=>String(e))"); done = (await st(pg))['done']
+                await pg.tap('#share .sheetX'); await pg.wait_for_timeout(4600)
+                ou = await pg.evaluate("[__ou.c,__ou.r,$('shImg').getAttribute('src'),SHD&&SHD.img]")
+                check(pv['vis'] and pv['nw'] == 1080 and pv['h'] >= 90 and pv['save'] == ('Save picture' if lg == 'en' else 'Bild speichern') and pv['copy'] == ('Copy picture' if lg == 'en' else 'Bild kopieren')
+                      and dn == fname(CARD, lg) and 'image/png' in clip and done == ('Copied' if lg == 'en' else 'Kopiert') and ou[0] >= 2 and ou[0] == ou[1] and ou[2] is None and ou[3] is None
+                      and (pv['scroll'] <= 0 or vw == 360),
+                      f'{lg} {vw}x{vh}: no navigator.share -> sheet with preview ({pv["w"]:.0f}x{pv["h"]:.0f}, sheet {pv["sheetH"]:.0f}/{pv["vh"]}, body overflow {pv["scroll"]}px), '
+                      f'"{pv["save"]}" downloads {dn}, "{pv["copy"]}" puts {clip} on the clipboard ({done}); object URLs created {ou[0]} = revoked {ou[1]}, preview released')
+                await ctx.close()
+
+        # Geste verfallen (NotAllowedError) beim noch nicht fertigen Bild: Blatt mit Vorschau; das Bild bleibt, das nächste Antippen teilt sofort
+        ctx, pg = await page(card=CARD, mode='reject'); await pg.add_init_script(SVGSTUB); await pg.reload(); await pg.wait_for_timeout(300)
+        await pg.evaluate("SIMG=null;clearTimeout(simgT);simgT=1")
+        await pg.tap('#shareBtn'); await pg.wait_for_timeout(900); s = await st(pg)
+        pv = await pg.evaluate("[!$('shPic').hidden,$('shImg').naturalWidth,!!SIMG&&SIMG.key===shotKey(idx)]")
+        await pg.tap('#share .sheetX'); await pg.wait_for_timeout(600); await pg.evaluate("window.__shMode='ok'")
+        await pg.tap('#shareBtn'); await pg.wait_for_timeout(300); s2 = await st(pg); ev = await pg.evaluate("__shEv[__shEv.length-1]")
+        check(s['open'] and s['n'] == 1 and pv[0] and pv[1] == 1080 and pv[2] and s2['n'] == 2 and ev and (s2['last'].get('files') or [{}])[0].get('type') == 'image/jpeg',
+              f'NotAllowedError after generating: sheet with preview {pv[:2]}, picture kept ({pv[2]}); next tap shares it inside the click ({ev})')
+        await ctx.close()
+
+        # Abstufung: Filter scheitert → flach; SVG scheitert ganz → Papierstreifen; jedes Mal wird ein Bild geteilt. Nichts exportierbar → Text wie bisher
+        for fail, lvx in (('filter', 1), ('all', 2)):
+            ctx, pg = await page(card=CARD); await pg.add_init_script(SVGSTUB); await pg.add_init_script(f"window.__svgFail='{fail}'"); await pg.reload(); await pg.wait_for_timeout(300)
+            await ready(pg); lv = await pg.evaluate("SIMG.lv"); await pg.tap('#shareBtn'); await pg.wait_for_timeout(300)
+            lst = (await st(pg))['last'] or {}; im = await pg.evaluate(IMG, 'file')
+            check(lv == lvx and (lst.get('files') or [{}])[0].get('type') == 'image/jpeg' and im['text']['sd'] > 8,
+                  f'SVG rasterisation fails ({fail}): degraded to level {lv} ({im["w"]}x{im["h"]}), picture still shared')
+            await ctx.close()
+        ctx, pg = await page(card=CARD); await pg.add_init_script("HTMLCanvasElement.prototype.toBlob=function(){throw new Error('blocked')}"); await pg.reload(); await pg.wait_for_timeout(1500)
+        await pg.tap('#shareBtn'); await pg.wait_for_timeout(500); s = await st(pg); t, x, u = expect(CARD, 'en')
+        check(s['last'] == {'title': t, 'text': x, 'url': u} and not s['open'], f'no picture possible at all (toBlob blocked): silent text share as before ({sorted((s["last"] or {}).keys())})')
+        await ctx.close()
+
+        # Zeit unter vierfach gedrosselter CPU (grober Anhalt für ein Mittelklasse-Handy)
+        ctx, pg = await page(card=CARD); cdp = await ctx.new_cdp_session(pg); await ready(pg)
+        await cdp.send('Emulation.setCPUThrottlingRate', {'rate': 4})
+        tms = await pg.evaluate("""async()=>{const o=[];for(const i of [idx,idx+1,idx+2]){const t=performance.now(),r=await cardShot(i,{k:'t',dead:()=>false});o.push([Math.round(performance.now()-t),r.lv])}return o}""")
+        await cdp.send('Emulation.setCPUThrottlingRate', {'rate': 1})
+        print(f'info generation time with 4x CPU throttling: {tms} (ms, level)')
+        await ctx.close()
+
+
         # --- 12. Offline: Service Worker aktiv, Server aus, Netz aus → der Kartenlink öffnet trotzdem die Karte ---
         ctx, pg = await page(lang='de')
         try: await pg.wait_for_function("!$('readyHome').hidden", timeout=15000); ready = True
@@ -374,6 +592,10 @@ async def main():
         check(ready and s['idx'] == 640 and not s['home'] and s['hash'] == '' and s2['idx'] == 641 and not any('#' in u for u in flat),
               f'offline (server stopped): deep link opens card 640 ({s["idx"]}) and via index.html card 641 ({s2["idx"]}); cache keys carry no fragment ({len(flat)} entries)')
         await pg.screenshot(path='share-offline-deeplink-de.png')
+        try: await pg.wait_for_function("!!SIMG&&SIMG.key===shotKey(idx)", timeout=4000)
+        except Exception: pass
+        await pg.tap('#shareBtn'); await pg.wait_for_timeout(300); s3 = await st(pg)
+        check((s3['last'].get('files') or [{}])[0].get('type') == 'image/jpeg' and s3['last']['text'].endswith('#k=' + keys[641]), f'offline: sharing card 641 still sends the picture + deep link')
         await ctx.close()
 
         check(not foreign, f'no requests to other hosts: {sorted(set(foreign))[:5]}')
