@@ -58,6 +58,19 @@ for l in legs:
     assert l["p"][0][3] == 0 and l["p"][-1][3] == l["km"], l["a"]
     assert all(x[3] < y[3] for x, y in zip(l["p"], l["p"][1:])), l["a"]
 
+# Kartenlinks (#k=<Etappe>-<Prüfsumme des deutschen Titels>, gleiche Rechnung wie cardKey() in der Seite): jeder muss eindeutig sein
+def card_key(c):
+    h = 0x811c9dc5
+    for ch in c[3]: h = ((h ^ ord(ch)) * 16777619) & 0xffffffff
+    s = ''
+    while True:
+        h, r = divmod(h, 36); s = '0123456789abcdefghijklmnopqrstuvwxyz'[r] + s
+        if not h: break
+    return f'{c[0] + 1}-{s}'
+from collections import Counter
+keys = Counter(card_key(c) for c in cards)
+assert all(v == 1 for v in keys.values()), 'Kartenlink doppelt (gleiche Etappe, gleicher deutscher Titel): ' + str([k for k, v in keys.items() if v > 1])
+
 CAT = {"de": {"o": "Orte", "c": "Kaffeepause", "g": "Goldrausch", "n": "Tierwelt", "k": "Köpfe", "b": "Geschäft & Geld", "a": "Land & Leute", "s": "Die Straße"},
        "en": {"o": "Places", "c": "Coffee break", "g": "Gold rush", "n": "Wildlife", "k": "People", "b": "Business & money", "a": "Land & people", "s": "The road"}}
 
@@ -112,4 +125,5 @@ for lg, ti in (('de', 3), ('en', 5)):
     tt = Counter(x[ti] for x in cards); print('doppelte Titel (' + lg + '):', [k for k, v in tt.items() if v > 1])
     print('längste Texte (' + lg + '):', sorted(len(x[ti + 1]) for x in cards)[-5:])
 print('Karten ohne Englisch:', noen)
+print('Kartenlinks (#k=…) eindeutig:', len(keys), 'von', len(cards))
 print('Offline-Fassung (Cache in sw.js):', 'roadtrip-' + V)

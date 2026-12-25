@@ -67,8 +67,10 @@ async def main():
         txt = html.decode('utf8')
         urls = sorted(set(re.findall(r'(?:https?:)?//[A-Za-z0-9.-]+\.[a-z]{2,}[^\s"\'<>)\\]*', txt)))
         refs = sorted(set(re.findall(r'(?:href|src)\s*=\s*["\']?([^"\'\s>]{0,30})', txt)) | set(m[:30] for m in re.findall(r'url\(([^)]*)\)', txt)))
-        check(urls == ['http://www.w3.org/2000/svg%22'], f'URL-like strings in index.html: {urls} (only the SVG namespace inside the data: favicon)')
-        check(all(r.startswith(('data:', '#')) or r in ('icon.png', 'manifest.webmanifest') for r in refs), f'href/src/url() targets: {refs}')
+        # Ausnahme: die beiden Ziele im Blatt „Teilen“ (WhatsApp, E-Mail). Gewöhnliche Links, erst das Antippen öffnet sie; die Seite selbst lädt nichts von dort.
+        TAP = ['https://wa.me/?text=', 'mailto:?subject=']
+        check(urls == ['http://www.w3.org/2000/svg%22', TAP[0]], f'URL-like strings in index.html: {urls} (only the SVG namespace inside the data: favicon, and the user-tapped WhatsApp link of the share sheet)')
+        check(all(r.startswith(('data:', '#')) or r in ['icon.png', 'manifest.webmanifest'] + TAP for r in refs), f'href/src/url() targets: {refs}')
 
         ctx = await b.new_context(viewport={'width': 412, 'height': 915}, device_scale_factor=2, permissions=['geolocation'],
                                   geolocation={'latitude': 57.24, 'longitude': -122.70})

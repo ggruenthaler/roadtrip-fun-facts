@@ -20,6 +20,7 @@ Seattle → Kamloops → Prince George → Fort St. John → Fort Nelson → Mun
 6. Über **Etappe wählen** springt man direkt zu einem Reisetag. Die Liste und die **Einstellungen** öffnen sich als Blatt von unten; schließen mit ×, durch Tippen daneben, mit Escape oder durch Herunterwischen (am kleinen Griff oben oder, wenn der Inhalt ganz oben steht, irgendwo im Blatt). Die **Einstellungen** gibt es unter der Karte und ganz unten auf der Startseite, unter der Sprachzeile.
 7. Die Seite gibt es auf Englisch (voreingestellt) und Deutsch. Umschalten unter **Einstellungen** oder ganz unten auf der Startseite.
 8. **Schrift:** Handschrift (voreingestellt) oder Druckschrift, unter **Einstellungen → Schrift**. Die Wahl gilt für die ganze Seite, Startseite, Knöpfe und Listen eingeschlossen. **Schriftgröße** vergrößert nur den Kartentext.
+9. **Teilen:** Das kleine Symbol oben rechts auf jeder Karte schickt sie per WhatsApp, E-Mail oder Nachricht weiter (Titel, Text, Etappe und ein Link, der direkt diese Karte öffnet); **Teilen** auf der Startseite verschickt den Link zur Seite. Gibt es kein Teilen-Menü des Handys, öffnet sich ein Blatt mit WhatsApp, E-Mail und „Text kopieren“.
 
 Die Seite merkt sich die zuletzt gelesene Karte, die Sprache, die Einstellungen und ob sie mitfahren soll.
 

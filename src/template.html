@@ -58,9 +58,17 @@ h1{font-size:calc(27px*var(--k));margin:0;font-weight:700}
 /* Der Titel steht auf dem Himmel des Bildes: seine Farbe richtet sich nach dem Bild (Nacht = hell), nicht nach der Darstellung */
 h1 button{background:none;border:0;padding:0;font-weight:700;color:#22313A}
 .night h1 button{color:#FAF8F2}
+/* Karte teilen: ein kleines rundes Symbol oben rechts auf dem Himmel, auf Höhe des Titels. Liegt über dem Bild (absolut, schiebt nichts, fit() rechnet gleich),
+   bewegt sich beim Wischen nicht mit. Farbe wie der Titel nach dem Bild (Nacht = hell), eine halbdurchsichtige Scheibe hält es auch über dem Mond lesbar */
+#shareBtn{position:absolute;top:9px;right:max(8px,env(safe-area-inset-right));z-index:1;display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:#FAF8F299;color:#22313A}
+.night #shareBtn{background:#1B213080;color:#FAF8F2}
+html[data-schrift="druck"] #shareBtn{top:6px}
+#shareBtn svg{width:22px;height:22px}
+.home #shareBtn{display:none}
 </style>
 <div class="art cur"><svg id="scene" data-f="a" viewBox="0 0 390 290" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></div>
 <h1><button id="homeBtn" data-t="title">Roadtrip Cards</button></h1>
+<button type="button" id="shareBtn" data-ta="shareCard" aria-label="Share this card"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="17.5" cy="5.5" r="2.6"/><circle cx="6.5" cy="12" r="2.6"/><circle cx="17.5" cy="18.5" r="2.6"/><path d="M8.8 10.7l6.4-3.9M8.8 13.3l6.4 3.9"/></svg></button>
 
 <style>
 #home{display:none;flex-direction:column;align-items:center;padding-top:268px}
@@ -79,7 +87,7 @@ body.home{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 #home .lang{display:flex;align-items:center;justify-content:center;font-size:calc(22px*var(--k));color:var(--soft);margin:1vh 0 0}
 #home .lang button,#home .hset button{background:none;border:0;color:inherit;font-size:calc(22px*var(--k));min-height:44px;padding:0 12px 3px}
 #home .lang button[aria-pressed="true"]{font-weight:700}
-#home .hset{display:flex;justify-content:center;margin:0;color:var(--soft)}
+#home .hset{display:flex;align-items:center;justify-content:center;margin:0;font-size:calc(22px*var(--k));color:var(--soft)}
 /* Offline: eine leise Zeile, erst sichtbar, wenn die Seite wirklich im Speicher des Handys liegt */
 #home .ready{font-size:calc(20px*var(--k));color:var(--soft);max-width:320px;margin:1.5vh auto 0;line-height:1.15;text-wrap:balance}
 </style>
@@ -91,7 +99,7 @@ body.home{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
   <p class="how" data-t="how">Flip forward and back along the route – or let it show the card for where you are.</p>
   <p class="ready" id="readyHome" data-t="ready" hidden>Saved on this phone. Works without signal.</p>
   <p class="lang"><button data-sprache="en" lang="en">English</button><span aria-hidden="true">·</span><button data-sprache="de" lang="de">Deutsch</button></p>
-  <p class="hset"><button type="button" id="optsHome" aria-haspopup="dialog" data-t="opts">Settings</button></p>
+  <p class="hset"><button type="button" id="optsHome" aria-haspopup="dialog" data-t="opts">Settings</button><span aria-hidden="true">·</span><button type="button" id="shareHome" data-t="share">Share</button></p>
 </div>
 
 <style>
@@ -213,6 +221,12 @@ html.dark .cat,html.dark .notice .pill:not(.back):not(.pillX){background:#343C4A
 #optsBody .opt.tog input:focus-visible+.tg{outline:3px solid var(--acc);outline-offset:3px}
 #optsBody .opt.tog>.tl{flex:1;font-size:calc(23px*var(--k));color:var(--ink);text-align:left;line-height:1.1}
 #optReady{font-size:calc(19px*var(--k));line-height:1.15;color:var(--soft);max-width:360px;margin:20px auto 0}
+/* Teilen ohne das Teilen-Menü des Systems: drei Zeilen (WhatsApp, E-Mail, Text kopieren), darunter die leise Bestätigung */
+#shareBody{display:flex;flex-direction:column;gap:10px;margin:10px auto 0;width:min(100vw - 44px,360px)}
+.sheet.modal #shareBody{width:auto;max-width:360px}
+#shareBody .shr{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;font-size:calc(23px*var(--k));font-weight:700;line-height:1.05;color:var(--ink);text-decoration:none;background:var(--btn);border:2px solid var(--edge);border-radius:26px 30px 27px 31px/30px 26px 31px 27px;padding:2px 16px 5px;-webkit-tap-highlight-color:transparent}
+#shareBody .shr svg{width:24px;height:24px;flex:none}
+#shDone{font-size:calc(22px*var(--k));color:var(--soft);min-height:1.3em;margin:0;line-height:1.15}
 </style>
 <div id="card">
   <div class="pane" id="pane">
@@ -240,6 +254,12 @@ html.dark .cat,html.dark .notice .pill:not(.back):not(.pillX){background:#343C4A
     <div class="opt" id="optTextFont"><span id="optTextFontL" data-t="font">Font</span><div class="seg" role="group" aria-labelledby="optTextFontL"><button data-schrift="hand" data-t="hand">Handwriting</button><button data-schrift="druck" data-t="druck">Print</button></div></div>
     <div class="opt" id="optLook"><span id="optLookL" data-t="look">Appearance</span><div class="seg wrap" role="group" aria-labelledby="optLookL"><button data-darstellung="auto" data-t="lAuto">Automatic (dark at night)</button><button data-darstellung="hell" data-t="lLight">Light</button><button data-darstellung="dunkel" data-t="lDark">Dark</button></div></div>
   </div><p id="optReady" data-t="ready" hidden>Saved on this phone. Works without signal.</p></div></dialog>
+<dialog class="sheet" id="share" aria-labelledby="shareH"><div class="sheetGrab" aria-hidden="true"></div><div class="sheetTop"><h3 id="shareH" data-t="share">Share</h3><button type="button" class="sheetX" data-ta="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div><div class="sheetBody"><div id="shareBody">
+    <a class="shr" id="shWa" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5c4.4 0 8 2.9 8 6.6s-3.6 6.6-8 6.6c-1 0-2-.15-2.9-.43L5 19.2l1.2-3.5C4.8 14.4 4 12.8 4 11.1 4 7.4 7.6 4.5 12 4.5Z"/></svg><span data-t="shWa">WhatsApp</span></a>
+    <a class="shr" id="shMail" href="#"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6" width="17" height="12.5" rx="1.6"/><path d="M4.2 7.2 12 13l7.8-5.8"/></svg><span data-t="shMail">E-mail</span></a>
+    <button type="button" class="shr" id="shCopy"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8.5" y="8.5" width="11" height="11.5" rx="1.6"/><path d="M15.5 8.5V5.6A1.6 1.6 0 0 0 13.9 4H6.1a1.6 1.6 0 0 0-1.6 1.6v8.8a1.6 1.6 0 0 0 1.6 1.6h2.4"/></svg><span data-t="shCopy">Copy text</span></button>
+    <p id="shDone" role="status"></p>
+  </div></div></dialog>
 <script>
 // Einstellungen: Textgröße (nur der Kartentext) und Schrift (die ganze Seite, siehe --font/--k), gemerkt im Gerät
 (function(){const R=document.documentElement,
@@ -326,7 +346,9 @@ const TX={
   sound:"Ton und Vibration bei neuer Karte",still:"Suche weiter nach eurem Standort …",
   back:"Zurück zum Standort",missed:m=>m+(m===1?" Karte":" Karten")+" verpasst · ansehen",missX:"Hinweis auf verpasste Karten ausblenden",close:"Schließen",
   mon:["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"],date:(d,m)=>d+". "+TX.de.mon[m],
-  day:(n,N,dt)=>"Etappe "+n+" von "+N+" · "+dt,km:(k,L,w)=>"km "+k+" von "+L+" · "+w,nIn:"in ",nAt:"bei ",nPast:"hinter ",nBefore:"vor "},
+  day:(n,N,dt)=>"Etappe "+n+" von "+N+" · "+dt,km:(k,L,w)=>"km "+k+" von "+L+" · "+w,nIn:"in ",nAt:"bei ",nPast:"hinter ",nBefore:"vor ",
+  share:"Teilen",shareCard:"Diese Karte teilen",shWa:"WhatsApp",shMail:"E-Mail",shCopy:"Text kopieren",copied:"Kopiert",noCopy:"Kopieren geht hier leider nicht",
+  shCtx:(n,r,k)=>"Roadtrip-Karten · Etappe "+n+": "+r+", km "+k},
  en:{title:"Roadtrip Cards",big:"Roadtrip<br>Cards",sub:CARDS.length+" curiosities between<br>Seattle, Alaska and the Yukon",go:"Let’s go",where:"Where are we?",
   how:"Flip forward and back along the route – or let it show the card for where you are.",prev:"‹ back",next:"next ›",riding:"riding along …",
   seek:"Finding your location …",paused:"Riding along is paused. Tap “Where are we?” to jump back to where you are.",
@@ -339,7 +361,9 @@ const TX={
   sound:"Sound and vibration for new cards",still:"Still looking for your position …",
   back:"Back to where you are",missed:m=>m+(m===1?" card":" cards")+" missed · view",missX:"Hide the missed-cards notice",close:"Close",
   mon:["January","February","March","April","May","June","July","August","September","October","November","December"],date:(d,m)=>d+" "+TX.en.mon[m],
-  day:(n,N,dt)=>"Leg "+n+" of "+N+" · "+dt,km:(k,L,w)=>"km "+k+" of "+L+" · "+w,nIn:"in ",nAt:"near ",nPast:"past ",nBefore:"before "}};
+  day:(n,N,dt)=>"Leg "+n+" of "+N+" · "+dt,km:(k,L,w)=>"km "+k+" of "+L+" · "+w,nIn:"in ",nAt:"near ",nPast:"past ",nBefore:"before ",
+  share:"Share",shareCard:"Share this card",shWa:"WhatsApp",shMail:"E-mail",shCopy:"Copy text",copied:"Copied",noCopy:"Copying isn’t possible here",
+  shCtx:(n,r,k)=>"Roadtrip Cards · Leg "+n+": "+r+", km "+k}};
 let LANG="en";try{const v=localStorage.getItem("roadtrip-sprache");if(v==="de"||v==="en")LANG=v}catch(e){}
 const T=k=>TX[LANG][k];
 // Titel und Text einer Karte in der gewählten Sprache; Name eines Wegpunkts (Index 4 = englischer Name, nur wo anders)
@@ -827,8 +851,9 @@ function sheetClosed(d){if(SH!==d)return;SH=null;d.classList.remove("closing","m
  document.documentElement.classList.remove("lock","gutter");
  if(shTop)window.scrollTo({top:0,behavior:"smooth"});else if(Math.abs(window.scrollY-shY)>1)window.scrollTo(0,shY);
  try{const f=shFrom&&shFrom.offsetParent?shFrom:$(d.id+"Btn");f&&f.focus({preventScroll:true})}catch(e){}}
-["jump","opts"].forEach(id=>{const d=$(id),t=$(id+"Btn");if(!d||!t)return;
- t.addEventListener("click",()=>openSheet(id,t));
+// „share“: dasselbe Blatt, geöffnet aber nur, wenn das Teilen-Menü des Systems fehlt oder scheitert (share() unten), nicht direkt vom Knopf
+["jump","opts","share"].forEach(id=>{const d=$(id),t=$(id+"Btn");if(!d||!t)return;
+ if(id!=="share")t.addEventListener("click",()=>openSheet(id,t));
  d.querySelector(".sheetX").addEventListener("click",()=>{if(SH===d)closeSheet();else d.removeAttribute("open")});
  d.addEventListener("cancel",e=>{e.preventDefault();closeSheet()});
  d.addEventListener("close",()=>sheetClosed(d));
@@ -846,7 +871,7 @@ function shAtTop(b){try{b.classList.toggle("top",PD&&b.scrollTop<=0)}catch(e){}}
 function shSet(d,y,h){if(y>0){d.style.transform="translate3d(0,"+y+"px,0)";d.style.setProperty("--shO",Math.max(0,1-y/h).toFixed(3))}
  else{d.style.transform="";d.style.removeProperty("--shO")}}
 function shRest(d){clearTimeout(d._snapT);d.classList.remove("drag","snap","flick");shSet(d,0)}
-["jump","opts"].forEach(id=>{const d=$(id),B=d&&d.querySelector(".sheetBody");if(!B)return;
+["jump","opts","share"].forEach(id=>{const d=$(id),B=d&&d.querySelector(".sheetBody");if(!B)return;
  B.addEventListener("scroll",()=>shAtTop(B),{passive:true});
  d.addEventListener("pointerdown",e=>{if(SH!==d||SD||!e.isPrimary||d.classList.contains("closing"))return;
   const c=e.target.closest?e.target:null,head=!!(c&&c.closest(".sheetTop")),body=!head&&!!(c&&c.closest(".sheetBody")),mouse=e.pointerType==="mouse";
@@ -876,6 +901,53 @@ function shRest(d){clearTimeout(d._snapT);d.classList.remove("drag","snap","flic
 // Einstellungen auch von der Startseite aus (Link unter der Sprachzeile)
 try{const h=$("optsHome");h.addEventListener("click",()=>openSheet("opts",h))}catch(e){}
 
+// ---- Teilen: die Karte (Titel, Text, Etappe, Link direkt auf die Karte) oder von der Startseite den Link auf die Seite ----
+// Zuerst das Teilen-Menü des Systems (navigator.share: WhatsApp, E-Mail, Nachrichten …), nur aus dem Antippen heraus. Abgebrochen = nichts.
+// Fehlt es oder scheitert es anders: das Blatt „Teilen“ mit WhatsApp, E-Mail und „Text kopieren“ (gewöhnliche Links, erst das Antippen öffnet sie;
+// die Seite selbst lädt nichts). Ohne http(s)-Adresse (file://) wird nur der Text geteilt, ohne Link.
+// Link auf eine Karte: #k=<Etappe>-<Prüfsumme des deutschen Titels> (FNV-1a über die Zeichen, Basis 36). Bleibt gültig, wenn Karten dazukommen
+// oder sich verschieben; nur ein geänderter deutscher Titel macht alte Links ungültig (dann Startseite). build.py prüft, dass jeder Schlüssel eindeutig ist.
+function cardKey(i){const c=CARDS[i];let h=0x811c9dc5;for(const ch of c[3])h=Math.imul(h^ch.codePointAt(0),16777619);return (c[0]+1)+"-"+(h>>>0).toString(36)}
+var KEYS=null;
+// null = kein Kartenlink, -1 = unbekannte Karte, sonst der Index
+function hashCard(){let h="";try{h=location.hash||""}catch(e){}const m=/^#k=(\d+-[0-9a-z]+)$/i.exec(h);if(!m)return null;
+ try{if(!KEYS)KEYS=CARDS.map((_,i)=>cardKey(i));return KEYS.indexOf(m[1].toLowerCase())}catch(e){return -1}}
+// Nach dem Öffnen verschwindet #k=… aus der Adresse: Neuladen, Lesezeichen und Blättern verhalten sich danach wie immer
+function dropHash(){try{history.replaceState(history.state,"",location.pathname+location.search)}catch(e){}}
+function shareURL(f){try{return /^https?:$/.test(location.protocol)?location.origin+location.pathname+f:""}catch(e){return ""}}
+// Geteilter Text: reiner Text in der gewählten Sprache. Der Pfeil ist hier ein echtes „→“ (keine Anzeige auf der Seite, also kein route())
+function shareData(home){if(home){const t=T("title");return {title:t,text:t+": "+T("sub").replace(/<br>/g," "),url:shareURL("")}}
+ const c=CARDS[idx],L=LEGS[c[0]],x=ct(c);
+ return {title:x[0],text:x[0]+"\n\n"+x[1]+"\n\n"+T("shCtx")(c[0]+1,L.a+" → "+L.b,c[1]),url:shareURL("#k="+cardKey(idx))}}
+var SHD=null,shT=-1e9;
+function share(home,from){const now=performance.now();if(now-shT<800||SH)return;shT=now;
+ let d;try{d=shareData(home)}catch(e){return}
+ const o={title:d.title,text:d.text};if(d.url)o.url=d.url;
+ // fürs Blatt: Text und Link in einem (WhatsApp, E-Mail und Kopieren kennen kein eigenes Link-Feld)
+ SHD={title:d.title,text:d.text+(d.url?"\n"+d.url:"")};
+ let p=null;try{if(navigator.share&&(!navigator.canShare||navigator.canShare(o)))p=navigator.share(o)}catch(e){if(e&&e.name==="AbortError")return;p=null}
+ if(!p||typeof p.then!=="function"){shareSheet(from);return}
+ // abgebrochen oder schon ein Teilen-Menü offen: still
+ p.then(()=>{},e=>{const n=e&&e.name;if(n!=="AbortError"&&n!=="InvalidStateError")shareSheet(from)})}
+function shareSheet(from){if(SH||!SHD)return;const t=encodeURIComponent(SHD.text);
+ try{$("shWa").href="https://wa.me/?text="+t;$("shMail").href="mailto:?subject="+encodeURIComponent(SHD.title)+"&body="+t;$("shDone").textContent=""}catch(e){}
+ openSheet("share",from);
+ const d=$("share");if(d&&d.open&&!d.classList.contains("modal"))try{d.scrollIntoView({block:"nearest"})}catch(e){}}
+// Text kopieren: Zwischenablage, sonst der alte Weg über ein unsichtbares Textfeld; danach „Kopiert“ in der leisen Statuszeile des Blatts
+function copyShare(){const s=SHD?SHD.text:"",B=$("shCopy"),say=k=>{try{$("shDone").textContent=T(k)}catch(e){}};
+ const old=()=>{let ok=false;try{const a=document.createElement("textarea");a.value=s;a.setAttribute("readonly","");a.setAttribute("aria-hidden","true");
+  a.style.cssText="position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;font-size:16px";($("share")||document.body).appendChild(a);
+  a.focus({preventScroll:true});a.select();a.setSelectionRange(0,s.length);ok=document.execCommand("copy");a.remove()}catch(e){}
+  try{B.focus({preventScroll:true})}catch(e){}return ok};
+ try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(s).then(()=>say("copied"),()=>say(old()?"copied":"noCopy"));return}}catch(e){}
+ say(old()?"copied":"noCopy")}
+try{const b=$("shareBtn"),h=$("shareHome");b.addEventListener("click",()=>share(false,b));h.addEventListener("click",()=>share(true,h));
+ $("shCopy").addEventListener("click",copyShare);
+ // Nach WhatsApp oder E-Mail schließt das Blatt (der Link öffnet die App oder einen neuen Tab)
+ ["shWa","shMail"].forEach(id=>$(id).addEventListener("click",()=>{if(SH&&SH.id==="share")setTimeout(()=>closeSheet(),0)}));
+ // iPhone, iPad und Mac kennen das Teilen-Zeichen als Kasten mit Pfeil, Android und der Rest als drei verbundene Punkte
+ if(/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent))b.innerHTML=SVG('<path d="M8.5 9.5H7.2a1.7 1.7 0 0 0-1.7 1.7v7.6a1.7 1.7 0 0 0 1.7 1.7h9.6a1.7 1.7 0 0 0 1.7-1.7v-7.6a1.7 1.7 0 0 0-1.7-1.7h-1.3M12 14.5V3.6M8.6 6.9 12 3.5l3.4 3.4"/>',2)}catch(e){}
+
 // Feste Texte in der gewählten Sprache (data-t = Schlüssel in TX, data-h = mit Zeilenumbruch)
 function texts(){const R=document.documentElement;R.lang=LANG;document.title=T("title");
  document.querySelectorAll("[data-t]").forEach(e=>{const v=T(e.dataset.t);if(e.hasAttribute("data-h"))e.innerHTML=v;else e.textContent=v});
@@ -892,8 +964,15 @@ document.querySelectorAll("button[data-sprache]").forEach(b=>b.addEventListener(
 texts();
 
 paint();
-if(saved()===null){document.body.classList.add("home");document.body.dataset.fresh=1}
+// Geteilter Kartenlink (#k=…): gleich diese Karte, ohne Startseite, in der gemerkten Sprache. Mitfahren pausiert wie beim Blättern von Hand
+// (nur bis zum nächsten Laden; „Wo sind wir?“ fährt wieder mit). Unbekannte Karte: Startseite. Danach ist #k=… aus der Adresse.
+const DL=hashCard();if(DL!==null)dropHash();
+if(DL!==null&&DL>=0){paused=true;show(DL)}
+else if(DL!==null||saved()===null){document.body.classList.add("home");document.body.dataset.fresh=1}
 else{show(saved());}
+// Link angetippt, während die Seite offen ist (nur das #k=… ändert sich): zur Karte, ein offenes Blatt schließt
+addEventListener("hashchange",()=>{const i=hashCard();if(i===null)return;dropHash();if(i<0)return;
+ try{if(SH){shTop=true;SH.close()}}catch(e){}delete document.body.dataset.fresh;settle();manual(i);window.scrollTo(0,0)});
 setInterval(paint,600000);
 function quietPos(){try{navigator.permissions&&navigator.permissions.query({name:"geolocation"}).then(r=>{if(r.state==="granted")navigator.geolocation.getCurrentPosition(p=>{setPos(p.coords.latitude,p.coords.longitude);paint()},()=>{},{maximumAge:6e5,timeout:2e4})}).catch(()=>{})}catch(e){}}
 quietPos();resume();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){quietPos();resume()}});

@@ -278,6 +278,11 @@ async def main():
             await pg.click('#optSound'); await pg.wait_for_timeout(200)
             await W('settings sheet, sound toggle on', 'real: tap the toggle', "$('optSoundIn').checked")
             await pg.click('#optSound'); await esc(pg)
+            # ---- Blatt „Teilen“ (ohne Teilen-Menü des Systems) ----
+            await ev(pg, "Object.defineProperty(navigator,'share',{value:undefined,configurable:true})")
+            await sheet(pg, '#shareBtn'); await pg.click('#shCopy'); await pg.wait_for_timeout(300)
+            await W('share sheet from card, after "Copy text" (modal)', 'real: tap #shareBtn with navigator.share missing, tap #shCopy', "$('share').open&&$('share').classList.contains('modal')&&$('shDone').textContent===T('copied')")
+            await esc(pg)
             # ---- Ortung ----
             await ev(pg, "manual(CARDS.findIndex(c=>c[0]===3))", 500)   # Etappe 4 (Fort St. John → Fort Nelson)
             await pg.click('#gps'); await pg.wait_for_timeout(300)

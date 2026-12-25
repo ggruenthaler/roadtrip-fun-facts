@@ -11,7 +11,7 @@ PAGE = ('file://' + os.path.abspath(sys.argv[1])) if len(sys.argv) > 1 else PAGE
 NOON = '2026-12-22T21:00:00Z'
 
 # Stellvertreter je Bereich
-HOME = ['#home .big', '#home .sub', '#go', '#gpsHome', '#home .how', '#home .lang button', '#optsHome']
+HOME = ['#home .big', '#home .sub', '#go', '#gpsHome', '#home .how', '#home .lang button', '#optsHome', '#shareHome']
 CARD = ['#homeBtn', '#day', '#leg', '#where', '#cat', '#title', '#text', '#gps', '#stat', '#jumpBtn', '#optsBtn', '#prev', '#next']
 OPTS = ['#optsH', '#optTextSizeL', '#optsBody button[data-sprache="de"]', '#optsBody button[data-groesse="sehrgross"]', '#optsBody button[data-darstellung="auto"]', '#optSound .tl']
 JUMP = ['#jumpH', '#legs button', '#legs small']

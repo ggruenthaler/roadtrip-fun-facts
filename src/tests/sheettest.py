@@ -396,7 +396,7 @@ async def main():
         # --- Startseite: Einstellungs-Link unter der Sprachzeile, öffnet dasselbe Blatt ---
         HL = """(()=>{const r=e=>e.getBoundingClientRect(),h=$('optsHome'),b=r(h),l=r(document.querySelector('#home .lang')),w=document.documentElement.clientWidth;
           return {home:document.body.classList.contains('home'),text:h.textContent,below:b.top>=l.bottom-.5,tall:b.height>=44,inside:b.left>=0&&b.right<=w&&h.scrollWidth<=h.clientWidth+1,
-            centred:Math.abs((b.left+b.right)/2-w/2)<2,haspopup:h.getAttribute('aria-haspopup')}})()"""
+            centred:(()=>{const s=r($('shareHome'));return Math.abs((b.left+s.right)/2-w/2)<2&&Math.abs(s.top-b.top)<1})(),haspopup:h.getAttribute('aria-haspopup')}})()"""   # centred: die Zeile „Einstellungen · Teilen“ als Ganzes mittig
         HS = "[SH&&SH.id,$('opts').open,document.activeElement&&document.activeElement.id,document.documentElement.classList.contains('lock'),scrollY,document.body.classList.contains('home')]"
         for vw, vh in ((412, 915), (360, 640)):
             for lang, want in (('en', 'Settings'), ('de', 'Einstellungen')):
