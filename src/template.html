@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Roadtrip Cards</title>
-<meta name="claude:search" content="Roadtrip-Karten: ein Stapel kurzer, kurioser Fakten entlang einer Autoreise von Seattle über den Alaska Highway nach Alaska und in den Yukon. Man blättert entlang der Route vor und zurück oder lässt per GPS die Karte zum aktuellen Standort anzeigen. Handgeschriebene Schrift auf Papierton mit Aquarell-Berglandschaften in Gletscherblau, gedacht fürs Handy des Beifahrers.">
+<meta name="claude:search" content="Roadtrip-Karten: ein Stapel kurzer, kurioser Fakten entlang einer Autoreise von Seattle über den Alaska Highway nach Alaska und in den Yukon, zurück mit der Fähre durch die Inside Passage. Man blättert entlang der Route vor und zurück oder lässt per GPS die Karte zum aktuellen Standort anzeigen. Handgeschriebene Schrift auf Papierton mit Aquarell-Berglandschaften in Gletscherblau, gedacht fürs Handy des Beifahrers.">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Cdefs%3E%3CclipPath id=%22c%22%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%2232%22/%3E%3C/clipPath%3E%3C/defs%3E%3Cg clip-path=%22url%28%23c%29%22%3E%3Crect width=%2264%22 height=%2264%22 fill=%22%23CFE4EA%22/%3E%3Ccircle cx=%2246%22 cy=%2218%22 r=%227%22 fill=%22%23F3DFA6%22/%3E%3Cpath d=%22M4 50L22 20L31 34L40 24L60 50Z%22 fill=%22%236C98AE%22/%3E%3Cpath d=%22M22 20L27 28L23 27L21 31L17.5 27.5Z M40 24L44 29.5L40.5 29L39 32L36 28.5Z%22 fill=%22%23FAF8F2%22/%3E%3Cpath d=%22M0 46L18 34L32 46L46 36L64 47V64H0Z%22 fill=%22%234B7B90%22/%3E%3Cpath d=%22M0 54H64V64H0Z%22 fill=%22%232E5C58%22/%3E%3C/g%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -352,44 +352,52 @@ const ARWD="M4.1 7.9C8.4 7.3 13.5 6.9 21.1 7.2M16.7 3.2C18.3 4.6 19.8 5.9 21.3 7
  ARW='<span class="arw"><svg viewBox="0 0 24 14.4" aria-hidden="true" focusable="false"><path d="'+ARWD+'"/></svg><span class="sr">→</span></span>',
  route=L=>L.a+" "+ARW+" "+L.b;
 // ---- Sprache: alles Sichtbare kommt aus TX, gemerkt im Gerät, Englisch als Vorgabe ----
+// Ganze Zahlen ab 1000 gegliedert wie in den Karten: deutsch 1.684, englisch 1,684
+const grp=(n,c)=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,c),ND=n=>grp(n,"."),NE=n=>grp(n,",");
 const TX={
  de:{title:"Roadtrip-Karten",big:"Roadtrip-<br>Karten",sub:CARDS.length+" Kuriositäten zwischen<br>Seattle, Alaska und dem Yukon",go:"Los geht’s",where:"Wo sind wir?",
   how:"Blättert entlang der Strecke vor und zurück – oder lasst die Karte zu eurem Standort anzeigen.",prev:"‹ zurück",next:"weiter ›",riding:"fährt mit …",
   seek:"Suche Standort …",paused:"Mitfahren pausiert. Tippt auf „Wo sind wir?“, um zum Standort zurückzuspringen.",
   denied:"Der Standort ist nicht freigegeben. Erlaubt die Ortung für diese Seite oder blättert einfach selbst.",
   noPos:"Der Standort lässt sich gerade nicht bestimmen. Blättert einfach selbst oder wählt die Etappe.",
-  off:(d,L)=>"Ihr seid gerade etwa "+d+" km von der Route entfernt. Die nächstgelegene Stelle liegt auf der Etappe "+route(L)+".",
-  at:(km,w)=>"Ihr seid bei km "+km+" ("+w+").",last:" Das war die letzte Karte dieser Etappe.",nextIn:n=>" Nächste Karte in "+n+" km.",
+  off:(d,L)=>"Ihr seid gerade etwa "+ND(d)+" km von der Route entfernt. Die nächstgelegene Stelle liegt auf der Etappe "+route(L)+".",
+  at:(km,w)=>"Ihr seid bei km "+ND(km)+" ("+w+").",last:" Das war die letzte Karte dieser Etappe.",nextIn:n=>" Nächste Karte in "+ND(n)+" km.",
   jump:"Etappe wählen",opts:"Einstellungen",ready:"Auf diesem Handy gespeichert. Läuft auch ohne Netz.",size:"Schriftgröße",sNormal:"normal",sGross:"groß",sSehr:"sehr groß",font:"Schrift",hand:"Handschrift",druck:"Druckschrift",
   look:"Darstellung",lAuto:"Automatisch (nachts dunkel)",lLight:"Hell",lDark:"Dunkel",
   sound:"Ton und Vibration bei neuer Karte",still:"Suche weiter nach eurem Standort …",
   back:"Zurück zum Standort",missed:m=>m+(m===1?" Karte":" Karten")+" verpasst · ansehen",missX:"Hinweis auf verpasste Karten ausblenden",close:"Schließen",
   mon:["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"],date:(d,m)=>d+". "+TX.de.mon[m],
-  day:(n,N,dt)=>"Etappe "+n+" von "+N+" · "+dt,km:(k,L,w)=>"km "+k+" von "+L+" · "+w,nIn:"in ",nAt:"bei ",nPast:"hinter ",nBefore:"vor ",
+  // mehrtägige Etappe (Fähre): „21.–25. Juni“, über ein Monatsende „30. Juni – 2. Juli“
+  dates:(d,m,d2,m2)=>m===m2?d+".–"+d2+". "+TX.de.mon[m2]:d+". "+TX.de.mon[m]+" – "+d2+". "+TX.de.mon[m2],num:ND,
+  day:(n,N,dt)=>"Etappe "+n+" von "+N+" · "+dt,km:(k,L,w)=>"km "+ND(k)+" von "+ND(L)+" · "+w,nIn:"in ",nAt:"bei ",nPast:"hinter ",nBefore:"vor ",
   share:"Teilen",shareCard:"Diese Karte teilen",shWa:"WhatsApp",shMail:"E-Mail",shCopy:"Text kopieren",copied:"Kopiert",noCopy:"Kopieren geht hier leider nicht",
   shPrep:"Bild wird erstellt …",shSave:"Bild speichern",shCopyImg:"Bild kopieren",shImgAlt:"Bild der Karte",
-  shCtx:(n,r,k)=>"Roadtrip-Karten · Etappe "+n+": "+r+", km "+k},
+  shCtx:(n,r,k)=>"Roadtrip-Karten · Etappe "+n+": "+r+", km "+ND(k)},
  en:{title:"Roadtrip Cards",big:"Roadtrip<br>Cards",sub:CARDS.length+" curiosities between<br>Seattle, Alaska and the Yukon",go:"Let’s go",where:"Where are we?",
   how:"Flip forward and back along the route – or let it show the card for where you are.",prev:"‹ back",next:"next ›",riding:"riding along …",
   seek:"Finding your location …",paused:"Riding along is paused. Tap “Where are we?” to jump back to where you are.",
   denied:"Location access is not allowed. Allow it for this page, or just flip through by hand.",
   noPos:"Your location can’t be found right now. Just flip through by hand or choose the leg.",
-  off:(d,L)=>"You are about "+d+" km from the route right now. The nearest point is on the leg "+route(L)+".",
-  at:(km,w)=>"You are at km "+km+" ("+w+").",last:" That was the last card of this leg.",nextIn:n=>" Next card in "+n+" km.",
+  off:(d,L)=>"You are about "+NE(d)+" km from the route right now. The nearest point is on the leg "+route(L)+".",
+  at:(km,w)=>"You are at km "+NE(km)+" ("+w+").",last:" That was the last card of this leg.",nextIn:n=>" Next card in "+NE(n)+" km.",
   jump:"Choose a leg",opts:"Settings",ready:"Saved on this phone. Works without signal.",size:"Text size",sNormal:"normal",sGross:"large",sSehr:"very large",font:"Font",hand:"Handwriting",druck:"Print",
   look:"Appearance",lAuto:"Automatic (dark at night)",lLight:"Light",lDark:"Dark",
   sound:"Sound and vibration for new cards",still:"Still looking for your position …",
   back:"Back to where you are",missed:m=>m+(m===1?" card":" cards")+" missed · view",missX:"Hide the missed-cards notice",close:"Close",
   mon:["January","February","March","April","May","June","July","August","September","October","November","December"],date:(d,m)=>d+" "+TX.en.mon[m],
-  day:(n,N,dt)=>"Leg "+n+" of "+N+" · "+dt,km:(k,L,w)=>"km "+k+" of "+L+" · "+w,nIn:"in ",nAt:"near ",nPast:"past ",nBefore:"before ",
+  dates:(d,m,d2,m2)=>m===m2?d+"–"+d2+" "+TX.en.mon[m2]:d+" "+TX.en.mon[m]+" – "+d2+" "+TX.en.mon[m2],num:NE,
+  day:(n,N,dt)=>"Leg "+n+" of "+N+" · "+dt,km:(k,L,w)=>"km "+NE(k)+" of "+NE(L)+" · "+w,nIn:"in ",nAt:"near ",nPast:"past ",nBefore:"before ",
   share:"Share",shareCard:"Share this card",shWa:"WhatsApp",shMail:"E-mail",shCopy:"Copy text",copied:"Copied",noCopy:"Copying isn’t possible here",
   shPrep:"Preparing picture …",shSave:"Save picture",shCopyImg:"Copy picture",shImgAlt:"Picture of the card",
-  shCtx:(n,r,k)=>"Roadtrip Cards · Leg "+n+": "+r+", km "+k}};
+  shCtx:(n,r,k)=>"Roadtrip Cards · Leg "+n+": "+r+", km "+NE(k)}};
 let LANG="en";try{const v=localStorage.getItem("roadtrip-sprache");if(v==="de"||v==="en")LANG=v}catch(e){}
 const T=k=>TX[LANG][k];
 // Titel und Text einer Karte in der gewählten Sprache; Name eines Wegpunkts (Index 4 = englischer Name, nur wo anders)
 const ct=c=>LANG==="en"?[c[5]||c[3],c[6]||c[4]]:[c[3],c[4]],pname=q=>LANG==="en"&&q[4]||q[0];
-const legDate=L=>{const dt=L.d.split("-");return T("date")(+dt[2],dt[1]-1)};
+// Datum einer Etappe; L.e = letzter Tag einer mehrtägigen Etappe (die Fähre)
+const legDate=L=>{const a=L.d.split("-");if(!L.e)return T("date")(+a[2],a[1]-1);const b=L.e.split("-");return T("dates")(+a[2],a[1]-1,+b[2],b[1]-1)};
+// Ab wie vielen km Abstand zur Route „abseits“ gilt: 80 km, auf der Fähre 100 (der Kurs über offenes Wasser weicht von der Linie der Wegpunkte ab), in LEGS als off
+const OFF=L=>L.off||80;
 const $=id=>document.getElementById(id);
 // Aquarell-Kopfbilder: ein eigenes Motiv je Etappe, alle aus denselben Bausteinen
 const C={sky:"#BCD8E4",far:"#8DB2C6",mid:"#6C98AE",near:"#4B7B90",wood:"#2E5C58",water:"#9AC6D2",snow:"#FAF8F2",sun:"#F3DFA6",sand:"#E3D2A6",ink:"#22313A",teal:"#7CC7BF",rose:"#D9A9B6",leaf:"#8FB58C",gold:"#E8D58C"};
@@ -493,21 +501,35 @@ const SCENES=[
  ()=>{const a=ridge(171,204,54,76,238,1);return skyW()+sun(74,60,22)+sh(a.d,C.far,.55)+trees(172,240,10,16,C.wood,.72)+water(240,C.water,.7)
   +rect(150,244,104,12,C.snow,.97)+rect(162,228,70,16,C.snow,.97)+rect(176,218,34,10,C.snow,.97)+rect(186,200,7,18,C.ink,.75)+rect(162,234,70,2,C.near,.8)
   +'<circle cx="262" cy="246" r="15" fill="'+C.rose+'" fill-opacity=".9"/>'+line("M262 231V261M247 246H277M251 235L273 257M273 235L251 257",C.ink,1.2,.6)+line("M140 258H290",C.near,1.4,.6)},
- // 18 Whitehorse → Skagway: Emerald Lake und die Dünen von Carcross
- ()=>{const a=ridge(181,176,104,44,216);return skyW()+sun(322,56,20)+sh(a.d,C.far)+caps(a.p,181,3)+trees(182,222,10,14,C.wood,.72)
-  +sh("M-10 224H400V250C300 258 110 246 -10 254Z","#6FCDB4",.8)+sh("M40 236C120 230 220 242 330 234C250 246 130 248 40 236Z","#B9E6D6",.8)
-  +sh("M-10 262C60 240 130 262 200 248C270 236 340 258 400 244V282C300 290 110 276 -10 286Z",C.sand,.92)+sh("M120 262C170 250 210 262 250 252C220 268 170 270 120 262Z","#CDB988",.6)},
- // 19 Skagway → Whitehorse: der Fjord, steile Wände, bunte Häuser
- ()=>{return skyW()+sun(196,60,20)+sh("M-10 250V96L40 70L92 132L120 190L150 250Z",C.near,.66)+sh("M400 250V84L352 60L306 120L276 184L250 250Z",C.mid,.62)
-  +sh("M40 70L58 94L46 90L38 100L30 92Z M352 60L366 82L356 79L348 88L340 80Z",C.snow,.9)+sh("M120 250L170 196L200 214L232 190L278 250Z",C.far,.5)+water(246,C.water,.7)
-  +cabins(118,250,[C.rose,C.gold,C.snow,C.teal,C.rose,C.sand])+trees(193,250,8,12,C.wood,.7,-10,110)+trees(194,250,8,12,C.wood,.7,292,400)},
- // 20 Whitehorse → Atlin: der große See, Gletscher, Inselberg
- ()=>{const a=ridge(201,170,110,42,214);return skyW()+sun(70,56,20)+sh(a.d,C.far)+caps(a.p,201,4,18)+sh("M230 214C246 196 262 190 276 172C286 190 300 202 318 214Z",C.snow,.95)
-  +water(214,C.water,.62)+sh("M96 236C120 196 150 176 176 196C196 210 214 226 232 236Z",C.near,.7)+sh("M150 184L164 194L156 196L150 204L142 196Z",C.snow,.9)+trees(203,238,6,8,C.wood,.7,96,232)
-  +trees(204,262,12,18,C.wood,.75,-10,90)+trees(205,262,12,18,C.wood,.75,300,400)},
- // 21 Atlin → Whitehorse: Abendlicht über See und Hügeln
- ()=>{const a=ridge(211,196,56,80,230,1),b=ridge(212,226,36,90,250,1);return skyW("#EADBC0",156)+sun(200,150,40,"#F2C99A",.85)+sh(a.d,C.far,.6)+sh(b.d,C.near,.6)+trees(213,250,10,14)+water(252,"#C9D6D2",.7)
-  +sh("M150 262C180 258 220 258 250 262C220 268 180 268 150 262Z","#F2C99A",.7)}
+ // 18 Whitehorse → Haines: Küstenberge über den Kiesbänken des Chilkat, ein Weißkopfseeadler auf einem toten Pappelstamm
+ ()=>{const a=ridge(181,168,118,36,214),b=ridge(182,212,40,64,236,1);let s=skyW()+sun()+sh(a.d,"#A9C3D2",.7)+caps(a.p,181,7,22)
+  +sh(b.d,C.mid,.55)+trees(183,236,10,16,C.wood,.75)+ground(236,"#D9CBA0",.75);
+  // zwei breite Flussarme zwischen den Kiesbänken, nach vorn breiter
+  s+=sh("M-10 244C60 238 130 247 200 241C260 236 330 243 400 238V246C330 251 262 245 204 250C130 256 60 247 -10 253Z",C.water,.85)
+   +sh("M120 262C180 255 250 265 320 258C350 255 380 258 400 256V268C370 268 340 264 310 270C240 280 170 268 120 268C150 266 150 264 120 262Z",C.water,.8)
+   +sh("M210 248C236 246 256 249 276 248C256 252 232 252 210 248Z",C.snow,.5);
+  // toter Pappelstamm am Ufer, oben der Adler (weißer Kopf, gelber Schnabel)
+  s+=sh("M14 258C36 246 92 244 120 258Z",C.wood,.55)+sh("M58 256C61 238 63 218 65 184L69 184C70 218 72 238 76 256Z",C.ink,.6)
+   +line("M66 216L48 200M48 200L42 202M67 206L85 196M65 234L52 227M68 192L72 182",C.ink,2.2,.6)
+   +sh("M85 172C81 180 81 190 85 198L93 198C96 188 94 179 91 172Z",C.ink,.9)+sh("M86 198L92 198L90.5 206L87.5 206Z",C.snow,.95)
+   +'<circle cx="89" cy="168" r="5.6" fill="'+C.snow+'" fill-opacity=".97"/>'+sh("M93.5 166L99.5 168.5L93.5 171Z",C.gold,.95);
+  return s},
+ // 19 Haines → Bellingham: die Fähre des Alaska Marine Highway zwischen bewaldeten Inseln, Nebelband, ein Leuchtturm auf der Landspitze
+ ()=>{const a=ridge(191,194,44,70,232,1),b=ridge(192,210,28,60,236,1);let s=skyW("#C6DCE6")+sun()+sh(a.d,C.far,.5)+sh(b.d,C.mid,.5)
+  +sh("M-20 206C60 200 140 210 230 204C300 200 360 206 410 202V212C340 216 260 210 200 214C120 218 50 210 -20 216Z",C.snow,.55)
+  +sh("M-10 228V196C20 184 60 182 96 196C120 206 140 218 160 228Z","#3F6F6A",.75)+trees(193,206,10,14,C.wood,.8,-10,118)
+  +sh("M400 230V200C380 194 350 198 330 210C316 218 300 224 288 230Z","#3F6F6A",.72)+trees(194,212,8,12,C.wood,.8,340,400)
+  +water(226,C.water,.72)+sh("M-10 238C100 234 200 240 400 236V240C200 244 100 238 -10 242Z",C.snow,.35);
+  // Leuchtturm auf der Landspitze
+  s+=rect(312,206,7,16,C.snow,.97)+sh("M310 206L315.5 199L321 206Z",C.rose,.95)+(PH===3?"<!--g-->"+rect(313,207,5,3.5,"#F6E7B4",.95)+puff(315.5,208.5,7,"#F6E7B4",.25)+"<!--/g-->":rect(313,207,5,3.5,C.gold,.9));
+  // Fähre: blauer Rumpf, weiße Aufbauten, ein Schornstein; Fensterreihen (nachts erleuchtet), Kielwasser nach rechts
+  const night=PH===3,w=night?["#F3DFA6",.9]:[C.ink,.42];
+  s+=line("M246 240C266 242 290 240 316 243M240 236C258 234 276 233 296 231",C.snow,1.4,.7)
+   +sh("M116 223L252 223L247 240L130 240Z","#2F5878",.95)+rect(124,230,120,2.2,C.snow,.7)
+   +sh("M132 223L135 211L237 211L241 223Z",C.snow,.97)+sh("M146 211L149 201L222 201L224 211Z",C.snow,.97)+rect(150,196,28,5,C.snow,.97)
+   +rect(194,182,14,19,"#2F5878",.95)+rect(194,186,14,3.5,C.gold,.9)
+   +(night?"<!--g-->":"")+rect(138,215,98,3,w[0],w[1])+rect(152,204.5,68,3,w[0],w[1])+(night?"<!--/g-->":"")+line("M110 238C115 235 120 240 127 237",C.snow,1.2,.7);
+  return s}
 ];
 const SCENE_CACHE={};
 const WCF='<defs><filter id="wc" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="3" seed="SEED" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="12" result="d"/><feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="2" seed="9" result="g"/><feColorMatrix in="g" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -0.9 1.2" result="ga"/><feComposite in="d" in2="ga" operator="in"/></filter></defs>';
@@ -521,7 +543,9 @@ function scene(n,ph,pt,v){ph=ph??1;pt=Math.max(0,Math.min(1,pt??.5));v=v||0;cons
  let body=SCENES[n]();
  // nachts steht der Mond über dem Dunkel, nicht darunter
  let moon="";if(ph===3){moon=sun();body=body.replace(moon,"")}
- return SCENE_CACHE[k]=WCF.replace("SEED",n+3)+'<g filter="url(#wc)">'+body.replace(/^(<path[^>]*>)/,"$1"+clouds)+over+'</g>'+stars+moon}
+ // Licht (erleuchtete Fenster, Leuchtfeuer): zwischen <!--g--> und <!--/g-->, liegt über der Abend- und Nachttönung, noch im Aquarellfilter
+ let glow="";body=body.replace(/<!--g-->([\s\S]*?)<!--\/g-->/g,(m,x)=>{glow+=x;return ""});
+ return SCENE_CACHE[k]=WCF.replace("SEED",n+3)+'<g filter="url(#wc)">'+body.replace(/^(<path[^>]*>)/,"$1"+clouds)+over+glow+'</g>'+stars+moon}
 
 // Tageszeit des Kopfbilds nach dem tatsächlichen Sonnenstand.
 // Mit Standort: Ort, Datum und Uhrzeit des Geräts. Ohne Standort: Ort und Datum der aktuellen Karte laut Reiseroute, dazu die Uhrzeit des Geräts als Ortszeit dort.
@@ -532,12 +556,19 @@ function sunAt(d,lat,lon){const n=Math.floor((d-Date.UTC(d.getUTCFullYear(),0,0)
  st=((d.getUTCHours()+d.getUTCMinutes()/60+lon/15)%24+24)%24,H=(st-12)*15,p=lat*Math.PI/180;
  return {e:Math.asin(Math.sin(p)*Math.sin(dec)+Math.cos(p)*Math.cos(dec)*Math.cos(H*Math.PI/180))*180/Math.PI,H:H,max:90-Math.abs(lat-dec*180/Math.PI)}}
 function placeAt(leg,km){const p=LEGS[leg].p;for(let k=0;k<p.length-1;k++)if(km<=p[k+1][3]){const f=(km-p[k][3])/(p[k+1][3]-p[k][3]||1);return [p[k][1]+f*(p[k+1][1]-p[k][1]),p[k][2]+f*(p[k+1][2]-p[k][2])]}return [p[p.length-1][1],p[p.length-1][2]]}
+// Südost-Alaska (der „Pfannenstiel“ zwischen Haines und Ketchikan), grob entlang der Grenze zu British Columbia: [Breite, Länge]
+const PANH=[[60.35,-141],[59.8,-137.5],[59.48,-136.4],[59.6,-135.1],[58.95,-133.9],[58.4,-133.4],[57.6,-132.3],[56.7,-131.8],[56.05,-130.05],[55.7,-130.1],[54.7,-130.6],[54.6,-132],[54.4,-141]];
+function inPoly(P,lat,lon){let r=false;for(let k=0,j=P.length-1;k<P.length;j=k++){const a=P[k],b=P[j];if((a[0]>lat)!==(b[0]>lat)&&lon<(b[1]-a[1])*(lat-a[0])/(b[0]-a[0])+a[1])r=!r}return r}
+// Sommerzeit an der Route: Alaska UTC−8 (auch Haines, Juneau und Ketchikan), sonst UTC−7 (British Columbia, Yukon, Washington)
+const tzAt=(lat,lon)=>lon<-141||inPoly(PANH,lat,lon)?-8:-7;
+// Reisetag zu km auf einer Etappe [Jahr, Monat, Tag]. Mehrtägig (L.e, die Fähre): die Tage teilen sich die Strecke gleichmäßig, km 0 = erster, Ziel = letzter Tag
+function legDay(L,km){const a=L.d.split("-").map(Number);if(!L.e)return a;
+ const n=Math.round((Date.UTC(...L.e.split("-").map((v,k)=>k===1?v-1:+v))-Date.UTC(a[0],a[1]-1,a[2]))/864e5),o=Math.min(n,Math.floor(Math.max(0,km)/L.km*(n+1)));
+ const t=new Date(Date.UTC(a[0],a[1]-1,a[2]+o));return [t.getUTCFullYear(),t.getUTCMonth()+1,t.getUTCDate()]}
 function dayPhase(i){const now=new Date();let d,lat,lon;
  if(lastPos&&Date.now()-(lastPos[2]||0)<432e5){d=now;lat=lastPos[0];lon=lastPos[1]}
- else{const c=CARDS[i??idx],q=placeAt(c[0],c[1]),dt=LEGS[c[0]].d.split("-");lat=q[0];lon=q[1];
-  // Sommerzeit an der Route: Alaska UTC−8, sonst UTC−7
-  const tz=(lon<-141||(lat<59.9&&lat>59.2&&lon<-134.9))?-8:-7;
-  d=new Date(Date.UTC(+dt[0],dt[1]-1,+dt[2],now.getHours()-tz,now.getMinutes()))}
+ else{const c=CARDS[i??idx],q=placeAt(c[0],c[1]),dt=legDay(LEGS[c[0]],c[1]);lat=q[0];lon=q[1];
+  d=new Date(Date.UTC(dt[0],dt[1]-1,dt[2],now.getHours()-tzAt(lat,lon),now.getMinutes()))}
  const s=sunAt(d,lat,lon),cl=x=>Math.max(0,Math.min(1,x));
  if(s.e<-6)return [3,cl(((s.H<0?s.H+360:s.H)-90)/180)];
  // Schwelle zwischen Morgen/Abend und Tag: 15 Grad, im Winter mit flacher Sonne entsprechend weniger
@@ -577,7 +608,7 @@ function saved(){try{const v=localStorage.getItem("roadtrip-karte");return v===n
 // Nächster benannter Punkt zur Kilometerangabe
 function near(leg,km){const p=LEGS[leg].p;let b=p[0];for(const q of p)if(Math.abs(q[3]-km)<Math.abs(b[3]-km))b=q;
  const d=Math.round(km-b[3]);if(Math.abs(d)<=6)return T(b[3]===0||b[3]===LEGS[leg].km?"nIn":"nAt")+pname(b);
- return Math.abs(d)+" km "+T(d>0?"nPast":"nBefore")+pname(b)}
+ return T("num")(Math.abs(d))+" km "+T(d>0?"nPast":"nBefore")+pname(b)}
 
 // Lage auf dem Streifen (viewBox 340×38), auch fürs geteilte Bild
 const SX=(L,k)=>14+312*k/L.km,SY=(L,k)=>19+3*Math.sin(k/L.km*9);
@@ -606,18 +637,29 @@ function show(i,pop){idx=Math.max(0,Math.min(CARDS.length-1,i));
  save();quiet++;cueShown();quiet--;fit()}
 
 // ---- Standort: Position auf die Etappen projizieren ----
-function project(lat,lon){const out=[];
- LEGS.forEach((L,li)=>{let best=null;
+// prev: letzter Standort (here). Führt eine Etappe hin und zurück (die Fähre in einen Hafen und wieder hinaus: Auke Bay, Wrangell),
+// liegen zwei Abschnitte fast gleich nah, und der nächste allein würde die Karte im Hafen hin und her springen lassen. Dann gewinnt unter
+// den Abschnitten bis 1 km weiter weg der km nahe am letzten Standort (vorwärts lieber als rückwärts, näher an der Linie lieber).
+// Gemessen am Lot auf die bis 500 m verlängerte Gerade jedes Abschnitts: ein festes Abschnittsende würde den km an der Ecke festhalten.
+// Liegt der letzte Standort mehr als 15 km weg (alt) oder auf einer anderen Etappe, entscheidet nur der Abstand.
+function project(lat,lon,prev){const out=[];
+ LEGS.forEach((L,li)=>{let best=null;const segs=[];
   for(let k=0;k<L.p.length-1;k++){const a=L.p[k],b=L.p[k+1],f=Math.cos((a[1]+b[1])/2*Math.PI/180);
    const ax=a[2]*f*111.32,ay=a[1]*110.57,bx=b[2]*f*111.32,by=b[1]*110.57,px=lon*f*111.32,py=lat*110.57;
-   const dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy||1)));
-   const d=Math.hypot(px-ax-t*dx,py-ay-t*dy);
-   if(!best||d<best.d)best={leg:li,d:d,km:a[3]+t*(b[3]-a[3])}}
+   const dx=bx-ax,dy=by-ay,u=((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy||1),t=Math.max(0,Math.min(1,u));
+   const o={leg:li,d:Math.hypot(px-ax-t*dx,py-ay-t*dy),km:a[3]+t*(b[3]-a[3])};
+   const e=.5/(Math.hypot(dx,dy)||1);if(u>-e&&u<1+e)segs.push({leg:li,d:Math.hypot(px-ax-u*dx,py-ay-u*dy),km:Math.max(0,Math.min(L.km,a[3]+u*(b[3]-a[3])))});
+   if(!best||o.d<best.d)best=o}
+  if(prev&&prev.leg===li){const w=o=>(o.km>=prev.km?o.km-prev.km:2*(prev.km-o.km))+2*(o.d-best.d);
+   const c=segs.filter(o=>o.d<=best.d+1&&Math.abs(o.km-prev.km)<=15).sort((p,q)=>w(p)-w(q))[0];if(c)best=c}
   out.push(best)});
  return out}
-function locate(lat,lon,now){const all=project(lat,lon),min=Math.min(...all.map(o=>o.d));
- const day=o=>Math.abs((new Date(LEGS[o.leg].d+"T12:00:00")-now)/864e5);
- const trip=now>=new Date("2027-05-16")&&now<=new Date("2027-06-22"),cur=CARDS[idx][0];
+// Tage zwischen jetzt und einer Etappe (0 = an einem ihrer Tage; die Fähre dauert vom 21. bis 25. Juni)
+function legDist(L,now){const a=new Date(L.d+"T00:00:00"),b=new Date((L.e||L.d)+"T23:59:59");return now<a?(a-now)/864e5:now>b?(now-b)/864e5:0}
+function locate(lat,lon,now){const all=project(lat,lon,here),min=Math.min(...all.map(o=>o.d));
+ const day=o=>legDist(LEGS[o.leg],now);
+ // Reisezeitraum: ein Tag vor der ersten Etappe bis ein Tag nach dem letzten Reisetag
+ const Z=LEGS[LEGS.length-1],trip=now>=new Date(LEGS[0].d+"T00:00:00")-864e5&&now<=new Date((Z.e||Z.d)+"T23:59:59").getTime()+864e5,cur=CARDS[idx][0];
  const cand=all.filter(o=>o.d<=min+4);
  // Mehrfach befahrene Strecken: während der Reise entscheidet das Datum, sonst die aktuell offene Etappe
  cand.sort((p,q)=>trip?day(p)-day(q):Math.abs(p.leg-cur)-Math.abs(q.leg-cur));
@@ -630,7 +672,7 @@ let statF=null;function stat(f){statF=f||null;$("stat").innerHTML=f?f():"";tail(
 function stripNow(){const st=strip(CARDS[idx][0],CARDS[idx][1]),sv=$("strip");if(sv._h!==st){sv._h=st;sv.innerHTML=st}}
 function onPos(p){const o=locate(p.coords.latitude,p.coords.longitude,new Date());here=o;setPos(p.coords.latitude,p.coords.longitude);paint();
  const L=LEGS[o.leg];
- if(o.d>80){stat(()=>T("off")(Math.round(o.d/10)*10,L));
+ if(o.d>OFF(L)){stat(()=>T("off")(Math.round(o.d/10)*10,L));
   // abseits: verpasste Karten gehören zu einer Strecke, auf der ihr gerade nicht seid (show() leert die Liste nicht wie arrive())
   if(follow){follow=false;missed=[];show(cardAt(o.leg,o.km),true);stop()}return}
  const n=nextAfter(o.leg,o.km);
@@ -701,7 +743,7 @@ function cueShown(){if(!missed)return;
  notice()}
 
 // Welcher Hinweis gehört zu Karte i (fl = fährt mit, ms = Liste verpasster Karten)? Verpasste Karten nur auf ihrer eigenen Etappe
-function noticeKey(i,fl,ms){const pc=here&&here.d<=80?cardAt(here.leg,here.km):-1,browsing=!fl&&pc>=0&&i!==pc;
+function noticeKey(i,fl,ms){const pc=here&&here.d<=OFF(LEGS[here.leg])?cardAt(here.leg,here.km):-1,browsing=!fl&&pc>=0&&i!==pc;
  return ms.length&&!browsing&&CARDS[ms[0]][0]===CARDS[i][0]?"m"+ms.length:browsing?"b":""}
 // Verpasste Karten, wie sie nach dem Ansehen von Karte i aussähen (gleiche Regel wie cueShown)
 function missedAfter(i){let m=missed.slice();if(m.length){if(i===m[m.length-1])m=[];else{const k=m.indexOf(i);if(k>=0)m.splice(k,1)}}return m}
@@ -844,7 +886,7 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 // Etappenliste
 LEGS.forEach((L,i)=>{const b=document.createElement("button");
  b.onclick=()=>{manual(CARDS.findIndex(c=>c[0]===i));if(SH)closeSheet(true);else{$("jump").removeAttribute("open");window.scrollTo({top:0,behavior:"smooth"})}};$("legs").appendChild(b)});
-function legList(){document.querySelectorAll("#legs button").forEach((b,i)=>{const L=LEGS[i];b.innerHTML=route(L)+'<br><small>'+legDate(L)+" · "+L.km+" km</small>"})}
+function legList(){document.querySelectorAll("#legs button").forEach((b,i)=>{const L=LEGS[i];b.innerHTML=route(L)+'<br><small>'+legDate(L)+" · "+T("num")(L.km)+" km</small>"})}
 
 // ---- Etappenliste und Einstellungen als Blatt von unten ----
 // <dialog> mit showModal(): Fokus bleibt im Blatt, Escape schließt, die Seite dahinter ist gesperrt und scrollt nicht.
@@ -1094,7 +1136,7 @@ function shotJob(i,k,tap){if(SJOB&&SJOB.k===k){if(tap)SJOB.tap=1;return SJOB.p}
 // Vorbereiten im Leerlauf, nachdem eine Karte liegt: nie während einer Bewegung, nie bei verdeckter Seite oder offenem Blatt, nicht kurz bevor
 // das Mitfahren zur nächsten Karte wechselt. Höchstens ein fertiges Bild; ein veraltetes fällt sofort weg.
 // cardAt() wechselt, sobald die nächste Karte 1,5 km voraus liegt (nextAfter() misst bis zu ihr): „gleich“ = höchstens 0,6 km davor
-function soonNext(){if(!follow||!here||here.d>80)return false;const n=nextAfter(here.leg,here.km);return n!==null&&n<2.1}
+function soonNext(){if(!follow||!here||here.d>OFF(LEGS[here.leg]))return false;const n=nextAfter(here.leg,here.km);return n!==null&&n<2.1}
 function shotSoon(ms){try{if(SIMG&&SIMG.key!==shotKey(idx))SIMG=null}catch(e){SIMG=null}if(simgT)return;
  simgT=setTimeout(()=>{simgT=0;const r=window.requestIdleCallback;r?r(shotIdle,{timeout:1500}):shotIdle()},ms||900)}
 function shotIdle(){try{if(document.body.classList.contains("home"))return;if(shotBusy()||soonNext()){shotSoon(1500);return}

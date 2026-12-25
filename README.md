@@ -1,14 +1,14 @@
 # Roadtrip-Karten
 
-Ein Reisebegleiter fürs Handy: 984 kurze, kuriose Fakten entlang einer Autoreise von Seattle über British Columbia, den Alaska Highway, Alaska und den Yukon. Im Schnitt kommt alle 6,5 Kilometer eine neue Karte, vorgelesen vom Beifahrer.
+Ein Reisebegleiter fürs Handy: 1.105 kurze, kuriose Fakten entlang einer Reise von Seattle über British Columbia, den Alaska Highway, Alaska und den Yukon, zurück mit der Fähre durch die Inside Passage. Auf der Straße kommt im Schnitt alle 6,3 Kilometer eine neue Karte, vorgelesen vom Beifahrer, auf der Fähre alle 12 Kilometer.
 
 **Zur Seite:** https://ggruenthaler.github.io/roadtrip-fun-facts/
 
 ## Die Reise
 
-17. Mai bis 20. Juni 2027, 21 Fahretappen, rund 6.400 Kilometer:
+17. Mai bis 25. Juni 2027, 19 Etappen: 18 Tage auf der Straße, rund 6.100 Kilometer, dann vier Tage mit der Fähre, rund 1.700 Kilometer:
 
-Seattle → Kamloops → Prince George → Fort St. John → Fort Nelson → Muncho Lake → Liard Hot Springs → Watson Lake → Whitehorse → Haines Junction → Tok → Anchorage → Talkeetna → Denali → Fairbanks → Tok → Dawson City → Whitehorse → Skagway → Whitehorse → Atlin → Whitehorse
+Seattle → Kamloops → Prince George → Fort St. John → Fort Nelson → Muncho Lake → Liard Hot Springs → Watson Lake → Whitehorse → Haines Junction → Tok → Anchorage → Talkeetna → Denali/Healy → Fairbanks → Tok → Dawson City → Whitehorse → Haines (im Shuttle über den Haines Highway) → mit der Fähre des Alaska Marine Highway durch die Inside Passage nach Bellingham (21. bis 25. Juni)
 
 ## So funktioniert es
 
@@ -34,19 +34,19 @@ Jede Karte gehört zu einer Etappe und einem Kilometer ab Etappenstart. Knapp zw
 | Köpfe | Persönlichkeiten und Originale |
 | Orte | Was es mit einem Ort auf sich hat |
 | Land & Leute | Alltag und Eigenheiten in Kanada und Alaska |
-| Goldrausch | Klondike, Cariboo, Atlin, Nome |
+| Goldrausch | Klondike, Cariboo, Nome |
 | Die Straße | Bau und Geschichte des Alaska Highway und anderer Strecken |
 | Tierwelt | wenig, aber ein bisschen |
 | Kaffeepause | Tim Hortons |
 
-**Zur Verlässlichkeit:** Im Dezember 2026 wurden alle 984 Karten auf ihre Fakten geprüft: 36 gründlich anhand von Quellen, die übrigen 948 in einem schnellen Durchgang auf „stimmt im Großen und Ganzen“. 44 Karten wurden dabei korrigiert. Legenden sind mit „soll“ oder „angeblich“ gekennzeichnet. Einzelne Jahreszahlen oder Beträge können trotzdem danebenliegen.
+**Zur Verlässlichkeit:** Im Dezember 2026 wurden die damals 984 Karten auf ihre Fakten geprüft: 36 gründlich anhand von Quellen, die übrigen 948 in einem schnellen Durchgang auf „stimmt im Großen und Ganzen“. 44 Karten wurden dabei korrigiert. Die rund 230 Karten, die danach für Haines Highway, Fähre und neuen Reiseplan dazukamen, wurden beim Schreiben im Dezember 2026 an Quellen geprüft, teils mit eingeschränkter Suche; was nur eine Quelle hatte, ist mit „soll“ markiert. Legenden sind mit „soll“ oder „angeblich“ gekennzeichnet. Einzelne Jahreszahlen oder Beträge können trotzdem danebenliegen.
 
 ## Die Bilder
 
-Jede Etappe hat ein eigenes Aquarell-Motiv, zum Beispiel die Hängebrücke über den Liard, den Schilderwald von Watson Lake oder den Denali. Die Bilder werden im Browser gezeichnet und sind keine Bilddateien.
+Jede Etappe hat ein eigenes Aquarell-Motiv, zum Beispiel die Hängebrücke über den Liard, den Schilderwald von Watson Lake, den Denali oder die Fähre zwischen den Inseln der Inside Passage. Die Bilder werden im Browser gezeichnet und sind keine Bilddateien.
 
 - **Tageszeit:** Das Motiv erscheint als Morgen, Tag, Abend oder Nacht mit Mond und Sternen, je nachdem, wie hoch die Sonne gerade steht. Berechnet wird das aus Uhrzeit, Datum und Standort des Handys.
-- **Ohne Standort:** Ist der Standort nicht bekannt, gelten Ort und Reisedatum der gerade angezeigten Karte, zusammen mit der Uhrzeit des Handys.
+- **Ohne Standort:** Ist der Standort nicht bekannt, gelten Ort und Reisedatum der gerade angezeigten Karte, zusammen mit der Uhrzeit des Handys. Auf der Fähre (21. bis 25. Juni) teilen sich die fünf Tage die Strecke gleichmäßig: Karten kurz hinter Haines gelten für den 21., Karten vor Bellingham für den 25. Juni.
 - **Nachts dunkel:** Sobald das Bild Nacht zeigt, wird die ganze Seite dunkel mit heller Schrift, damit sie im dunklen Auto nicht blendet. Unter **Einstellungen → Darstellung** lässt sich statt „Automatisch (nachts dunkel)“ auch fest „Hell“ oder „Dunkel“ wählen; das Bild folgt weiter der Sonne.
 - **Mittsommer:** Im Norden wird es im Juni nicht richtig dunkel. Dort bleibt das Bild deshalb auch spät nachts beim Abend.
 - **Variation:** Berge, Wald, Wolken und Sonnenstand sehen bei jeder Karte etwas anders aus.
@@ -74,7 +74,8 @@ Jede Etappe hat ein eigenes Aquarell-Motiv, zum Beispiel die Hängebrücke über
 - **Neue Fassung:** Nach `python3 src/build.py` und Hochladen ändert sich `sw.js` (es enthält eine Prüfsumme der Seite). Beim nächsten Öffnen mit Netz lädt das Handy die neue Fassung im Hintergrund vollständig, löscht danach die alte und zeigt die neue beim übernächsten Öffnen. Eine offene Seite wird nie mitten im Lesen ausgetauscht.
 - **Grenzen:** Browser dürfen gespeicherte Seiten löschen. Die Seite bittet darum, den Speicher dauerhaft zu behalten; der Browser darf ablehnen. Chrome auf Android löscht nur bei knappem Speicherplatz. Safari auf dem iPhone löscht die Daten einer Seite, die sieben Tage lang in Safari nicht benutzt wurde; für die Version auf dem Home-Bildschirm gilt das nicht. Deshalb auf dem iPhone unbedingt den Home-Bildschirm nutzen und die Seite vor der Abfahrt noch einmal mit Internet öffnen. Auf echten iPhones ist das alles noch nicht getestet.
 - Die Route ist aus groben Wegpunkten gebaut. Die Kilometerangabe kann deshalb um einige Kilometer abweichen.
-- Auf Strecken, die mehrfach befahren werden (zum Beispiel Whitehorse–Jake’s Corner), entscheidet während der Reise das Datum, welche Etappe gemeint ist.
+- Auf Strecken, die mehrfach befahren werden (zum Beispiel Whitehorse–Haines Junction, Etappe 9 und 18), entscheidet während der Reise das Datum, welche Etappe gemeint ist.
+- Auf der Fähre gilt man erst ab 100 Kilometern Abstand zur Route als „abseits“ (auf der Straße ab 80), weil der Kurs über offenes Wasser von der Linie zwischen den Wegpunkten abweichen kann.
 
 ## Karten ändern
 
@@ -92,7 +93,7 @@ Danach neu bauen:
 python3 src/build.py
 ```
 
-Das schreibt `index.html`, `sw.js` und `manifest.webmanifest` neu und meldet unter anderem, wie viele Karten noch keine englische Fassung haben. `index.html` nicht von Hand bearbeiten. Die Etappen mit Datum, Länge und Wegpunkten stehen in `src/build.py` in der Liste `LEGS`.
+Das schreibt `index.html`, `sw.js` und `manifest.webmanifest` neu und meldet unter anderem, wie viele Karten noch keine englische Fassung haben. `index.html` nicht von Hand bearbeiten. Die Etappen mit Datum, Länge und Wegpunkten stehen in `src/build.py` in der Liste `LEGS` (mehrtägige Etappen wie die Fähre mit Enddatum). Jede Etappe braucht mindestens eine Karte, sonst bricht das Build-Skript mit einer Meldung ab. Karten der gestrichenen Etappen (Skagway, Atlin) liegen in `src/cards/archive/` und werden nicht eingebaut. Die Karten für Haines Highway und Fähre stehen in `src/cards/cards4a.txt` (Etappe 18) und `cards4b.txt` (Etappe 19), Nachträge zu den Etappen 1 bis 17 in `cards4c.txt`.
 
 ---
 

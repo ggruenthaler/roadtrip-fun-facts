@@ -115,7 +115,7 @@ PROBE = r"""(chars=>{document.querySelectorAll('.__probe').forEach(e=>e.remove()
 SOURCES = r"""(()=>{const vis=s=>String(s).replace(/<span class="sr">[^<]*<\/span>/g,'').replace(/<[^>]+>/g,'');
  const ui=[],card=[],S={};
  for(const lg of ['de','en']){const X=TX[lg];for(const k in X){let v=X[k];
-   if(typeof v==='function'){try{v=k==='off'?v(120,LEGS[0]):k==='date'?v(1,0):k==='day'?v(1,21,'x'):k==='km'?v(1,2,'x'):k==='at'?v(1,'x'):v(1)}catch(e){v=''}}
+   if(typeof v==='function'){try{v=k==='off'?v(1120,LEGS[0]):k==='date'?v(1,0):k==='dates'?v(21,5,25,5)+' '+v(30,5,2,6):k==='day'?v(1,LEGS.length,'x'):k==='km'?v(1234,1684,'x'):k==='at'?v(1234,'x'):k==='num'?v(1684):v(1)}catch(e){v=''}}
    ui.push(Array.isArray(v)?v.join(' '):vis(v))}}
  LEGS.forEach(L=>{ui.push(L.a,L.b);L.p.forEach(q=>ui.push(q[0],q[4]||''))});
  for(const lg in CAT)for(const k in CAT[lg])ui.push(CAT[lg][k]);
@@ -267,7 +267,7 @@ async def main():
             await W('card: second card after swipe', 'real: swipe released', "idx===1")
             # ---- Etappenblatt, Etappengrenze ----
             await sheet(pg, '#jumpBtn')
-            await W('leg sheet (modal, all 21 rows)', 'real: tap #jumpBtn', "$('jump').open&&document.querySelectorAll('#legs button').length===LEGS.length")
+            await W('leg sheet (modal, all rows)', 'real: tap #jumpBtn', "$('jump').open&&document.querySelectorAll('#legs button').length===LEGS.length")
             await pg.click('#legs button:nth-child(2)'); await pg.wait_for_timeout(700)
             await W('card: first card of leg 2 (leg boundary)', 'real: tap leg 2 in sheet', "CARDS[idx][0]===1&&CARDS[idx-1][0]===0")
             await pg.click('#prev'); await pg.wait_for_timeout(700)

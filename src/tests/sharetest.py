@@ -155,7 +155,8 @@ async def main():
         def expect(i, lg, link=True):
             c = CARDS[i]; L = LEGS[c[0]]
             t, x = ((c[5] or c[3]), (c[6] or c[4])) if lg == 'en' else (c[3], c[4])
-            cl = (f"Roadtrip Cards · Leg {c[0] + 1}: {L['a']} → {L['b']}, km {c[1]}" if lg == 'en' else f"Roadtrip-Karten · Etappe {c[0] + 1}: {L['a']} → {L['b']}, km {c[1]}")
+            km = f"{c[1]:,}" if lg == 'en' else f"{c[1]:,}".replace(',', '.')   # ab 1000 gegliedert (Fähre): 1,234 / 1.234
+            cl = (f"Roadtrip Cards · Leg {c[0] + 1}: {L['a']} → {L['b']}, km {km}" if lg == 'en' else f"Roadtrip-Karten · Etappe {c[0] + 1}: {L['a']} → {L['b']}, km {km}")
             return t, f"{t}\n\n{x}\n\n{cl}", (URL + '#k=' + card_key(c)) if link else None
         def slug(t):
             import unicodedata, re

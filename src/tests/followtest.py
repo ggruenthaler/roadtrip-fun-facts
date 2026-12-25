@@ -190,6 +190,60 @@ async def main():
         check(not m7['pill'] and 'missed' not in m7['notice'] and not any('missed' in g for g in m7['ghosts']), f'(forced) position off route, card on another leg: no missed pill ({m7["notice"]!r}, neighbours {m7["ghosts"]})')
         await ctx.close()
 
+        # --- 10. Fähre: Abseits-Schwelle je Etappe (Fähre 100 km, sonst 80), Tageszeit auf der mehrtägigen Etappe, Zeitzonen ---
+        ctx, pg = await page({'roadtrip-karte': '200'})
+        # Punkt im Abstand dist (km) von Etappe li: von Wegpunkt k aus nach Westen (dx -1) oder Osten (+1), bis project() den Abstand meldet; nächste Etappe insgesamt dazu
+        AWAY = """([li,k,dir,dist])=>{const q=LEGS[li].p[k],r=LEGS[li].p[k+1];let la=(q[1]+r[1])/2,lo=(q[2]+r[2])/2;
+         for(let s=0;s<4000&&project(la,lo)[li].d<dist;s++)lo+=dir*.005;const all=project(la,lo),m=all.reduce((a,b)=>b.d<a.d?b:a);return {la,lo,d:all[li].d,near:m.leg}}"""
+        li = await pg.evaluate("LEGS.findIndex(L=>L.e)")
+        offs = await pg.evaluate("LEGS.map(L=>OFF(L))")
+        check(offs[li] == 100 and all(v == 80 for j, v in enumerate(offs) if j != li), f'off-route threshold per leg: ferry {offs[li]} km, all others 80 ({sorted(set(offs))})')
+        # Queen Charlotte Sound (zwischen Bella Bella und Cape Caution), 90 km westlich der Linie: auf der Fähre noch auf der Route
+        k = await pg.evaluate(f"LEGS[{li}].p.findIndex(q=>q[0]==='Bella Bella')")
+        P90 = await pg.evaluate(AWAY, [li, k, -1, 90])
+        await pg.click('#gps'); await fix(pg, (P90['la'], P90['lo'])); f1 = await st(pg)
+        leg1 = await pg.evaluate("CARDS[idx][0]")
+        check(P90['near'] == li and 88 <= P90['d'] <= 93 and f1['follow'] and leg1 == li and f1['stat'].startswith('You are at km'),
+              f'ferry: {P90["d"]:.0f} km off the waypoint line in Queen Charlotte Sound counts as on route (following {f1["follow"]}, leg {leg1 + 1}, {f1["stat"]!r})')
+        P110 = await pg.evaluate(AWAY, [li, k, -1, 110])
+        await fix(pg, (P110['la'], P110['lo'])); f2 = await st(pg)
+        check(P110['near'] == li and not f2['follow'] and f2['stat'].startswith('You are about 110 km from the route'), f'ferry: {P110["d"]:.0f} km off → off route ({f2["stat"][:60]!r}…)')
+        # Straße (Etappe 4, Fort St. John → Fort Nelson): 90 km östlich ist abseits
+        await pg.evaluate("manual(CARDS.findIndex(c=>c[0]===3));__geo.cur=null"); await pg.wait_for_timeout(300)
+        R90 = await pg.evaluate(AWAY, [3, 4, 1, 90])
+        await pg.click('#gps'); await fix(pg, (R90['la'], R90['lo'])); f3 = await st(pg)
+        check(R90['near'] == 3 and not f3['follow'] and f3['stat'].startswith('You are about 90 km from the route'), f'road leg 4: {R90["d"]:.0f} km off → off route as before ({f3["stat"][:60]!r}…)')
+        # Tageszeit ohne frische Ortung: Ort der Karte und der Reisetag zu ihrem km (21. Juni am Anfang der Fähre, 25. Juni am Ende), Ortszeit nach Zeitzone
+        DP = """([i,pos])=>{lastPos=pos;const o=sunAt;let got=null;sunAt=function(d,la,lo){got=[d.getTime(),la,lo];return o(d,la,lo)};let r;try{r=dayPhase(i)}finally{sunAt=o}
+          const loc=new Date(got[0]+tzAt(got[1],got[2])*36e5),now=new Date();return {day:loc.toISOString().slice(0,10),hm:[loc.getUTCHours(),loc.getUTCMinutes()],dev:[now.getHours(),now.getMinutes()],ph:r}}"""
+        ids = await pg.evaluate(f"[CARDS.findIndex(c=>c[0]==={li}),CARDS.findIndex(c=>c[0]==={li}&&c[1]>LEGS[{li}].km*.45&&c[1]<LEGS[{li}].km*.55),CARDS.map(c=>c[0]).lastIndexOf({li}),CARDS.findIndex(c=>c[0]==={li}-1)]")
+        days = [await pg.evaluate(DP, [i, None]) for i in ids]
+        check([d['day'] for d in days] == ['2027-06-21', '2027-06-23', '2027-06-25', '2027-06-17'] and all(abs((d['hm'][0] * 60 + d['hm'][1]) - (d['dev'][0] * 60 + d['dev'][1])) <= 1 for d in days),
+              f'mood when browsing (no fresh position): ferry cards at km 0 / middle / end use {[d["day"] for d in days[:3]]}, leg 18 card {days[3]["day"]}, device clock time as local time there {[d["hm"] for d in days]}')
+        fresh = await pg.evaluate("(i)=>{lastPos=[48.75,-122.48,Date.now()];const o=sunAt;let got=null;sunAt=function(d,la,lo){got=[d.getTime(),la,lo];return o(d,la,lo)};try{dayPhase(i)}finally{sunAt=o;lastPos=null}return [Math.abs(got[0]-Date.now())<5000,got[1],got[2]]}", ids[2])
+        check(fresh[0] and fresh[1] == 48.75, f'mood with a fresh position (following): real date and time and the device position, not the leg date {fresh}')
+        tz = await pg.evaluate("[[59.235,-135.445],[58.3,-134.42],[56.81,-132.96],[55.34,-131.64],[54.31,-130.33],[48.72,-122.51],[59.67,-136.56],[60.72,-135.05],[63.34,-142.99],[61.22,-149.89]].map(q=>tzAt(q[0],q[1]))")
+        check(tz == [-8, -8, -8, -8, -7, -7, -7, -7, -8, -8], f'time zones: Haines, Juneau, Petersburg, Ketchikan Alaska; Prince Rupert, Bellingham, Chilkat Pass (BC), Whitehorse Pacific/Yukon; Tok, Anchorage Alaska {tz}')
+        await ctx.close()
+
+        # --- 11. Hin und zurück auf einer Etappe (Fähre in Auke Bay und Wrangell hinein und wieder hinaus): km läuft weiter, springt nicht zurück ---
+        ctx, pg = await page({'roadtrip-karte': '200'})
+        # Fahrt entlang der Wegpunkte von lo bis hi km, alle 250 m eine Ortung, seitlich um off km versetzt; project() mit dem letzten Standort
+        TRACK = """([li,lo,hi,off])=>{const p=LEGS[li].p,pts=[];
+         for(let k=0;k<p.length-1;k++){const a=p[k],b=p[k+1];if(b[3]<lo||a[3]>hi)continue;const n=Math.max(1,Math.round((b[3]-a[3])/.25));
+          for(let i=0;i<n;i++){const t=i/n;let la=a[1]+t*(b[1]-a[1]),ln=a[2]+t*(b[2]-a[2]);const f=Math.cos(la*Math.PI/180),dx=(b[2]-a[2])*f,dy=b[1]-a[1],h=Math.hypot(dx,dy)||1;
+           la+=-dx/h*off/111;ln+=dy/h*off/111/f;pts.push([la,ln,a[3]+t*(b[3]-a[3])])}}
+         let prev=null,back=0,err=0;for(const q of pts){const o=project(q[0],q[1],prev)[li];if(prev)back=Math.max(back,prev.km-o.km);err=Math.max(err,Math.abs(o.km-q[2]));prev=o}
+         return [+back.toFixed(2),+err.toFixed(2),pts.length]}"""
+        li = await pg.evaluate("LEGS.findIndex(L=>L.e)")
+        for name in ('Auke Bay, Fähranleger (Juneau)', 'Wrangell, Fähranleger'):
+            km = await pg.evaluate(f"LEGS[{li}].p.find(q=>q[0]==={name!r})[3]")
+            res = [await pg.evaluate(TRACK, [li, km - 15, km + 15, off]) for off in (0, .3, -.3)]
+            check(all(r[0] <= .5 and r[1] <= 1.5 for r in res), f'ferry in and out of {name} (km {km}), on the line and 300 m to either side: largest step back / largest km error {[r[:2] for r in res]}')
+        road = [await pg.evaluate(TRACK, [17, 0, 401, off]) for off in (0, .3)]
+        check(all(r[0] <= .5 and r[1] <= 1.5 for r in road[:1]) and road[1][0] <= .5, f'road leg 18 driven end to end: largest step back / largest km error {[r[:2] for r in road]}')
+        await ctx.close()
+
         print('errors', errs)
         print('FAILS', fails)
         await b.close()

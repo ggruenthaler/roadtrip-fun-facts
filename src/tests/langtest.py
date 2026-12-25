@@ -88,14 +88,36 @@ async def main():
         check(await pg.evaluate("LANG==='de'&&$('go').textContent==='Los geht’s'&&$('next').textContent==='weiter ›'"), 'German from start screen survives reload')
         await ctx.close()
 
+        # --- Mehrtägige Etappe (Fähre): Datumszeile „21–25 June“ / „21.–25. Juni“, Etappenliste, km ab 1000 gegliedert, in beiden Sprachen ---
+        ctx = await b.new_context(viewport={'width': 412, 'height': 915}, device_scale_factor=2)
+        await ctx.add_init_script("localStorage.setItem('roadtrip-sprache','en');localStorage.setItem('roadtrip-karte','0')")
+        pg = await page(ctx); await pg.goto(PAGE); await pg.wait_for_timeout(600)
+        F = await pg.evaluate("(()=>{const li=LEGS.findIndex(L=>L.e);if(li<0)return null;const i=CARDS.findIndex(c=>c[0]===li&&c[1]>=1000);return {li,i,n:LEGS.length,d:LEGS[li].d,e:LEGS[li].e,km:LEGS[li].km,ck:i<0?null:CARDS[i][1]}})()")
+        check(F is not None and F['i'] >= 0 and F['d'] == '2027-06-21' and F['e'] == '2027-06-25', f'one multi-day leg (the ferry) with a card past km 1000: {F}')
+        if F and F['i'] >= 0:
+            d1, k1 = f"{F['ck']:,}", f"{F['km']:,}"
+            want = {'en': (f"Leg {F['n']} of {F['n']} · 21–25 June", f"km {d1} of {k1} · ", f"21–25 June · {k1} km"),
+                    'de': (f"Etappe {F['n']} von {F['n']} · 21.–25. Juni", f"km {d1.replace(',', '.')} von {k1.replace(',', '.')} · ", f"21.–25. Juni · {k1.replace(',', '.')} km")}
+            for lg in ('en', 'de'):
+                await pg.evaluate(f"setLang('{lg}');show({F['i']})"); await pg.wait_for_timeout(300)
+                r = await pg.evaluate(f"[$('day').textContent,$('where').textContent,document.querySelectorAll('#legs button')[{F['li']}].querySelector('small').textContent,TX.{lg}.dates(30,5,2,6),$('text').getBoundingClientRect().bottom<=$('bar').getBoundingClientRect().top]")
+                w = want[lg]; other = '30 June – 2 July' if lg == 'en' else '30. Juni – 2. Juli'
+                check(r[0] == w[0] and r[1].startswith(w[1]) and r[2] == w[2] and r[3] == other and r[4],
+                      f'{lg}: ferry card date line {r[0]!r}, km line {r[1]!r}, leg list {r[2]!r}, across a month end {r[3]!r}, fits {r[4]}')
+            r = await pg.evaluate("[$('day').textContent,document.querySelectorAll('#legs button')[0].querySelector('small').textContent]")
+            await pg.evaluate("setLang('en');show(0)"); await pg.wait_for_timeout(200)
+            r2 = await pg.evaluate("[$('day').textContent,document.querySelectorAll('#legs button')[0].querySelector('small').textContent]")
+            check(r2[0].endswith(' · 17 May') and r2[1] == '17 May · 485 km' and r[1] == '17. Mai · 485 km', f'one-day legs unchanged: {r2} / de {r[1]!r}')
+        await ctx.close()
+
         # --- Karten passen in beiden Sprachen über die Leiste ---
         for vw, vh in ((412, 915), (360, 640)):
             for lg in ('en', 'de'):
                 ctx = await b.new_context(viewport={'width': vw, 'height': vh}, device_scale_factor=2)
                 await ctx.add_init_script(f"localStorage.setItem('roadtrip-sprache','{lg}');localStorage.setItem('roadtrip-karte','0')")
                 pg = await page(ctx); await pg.goto(PAGE); await pg.wait_for_timeout(600)
-                random.seed(7); bad = []
-                for i in random.sample(range(0, 984), 40):
+                random.seed(7); bad = []; N = await pg.evaluate('CARDS.length')
+                for i in random.sample(range(0, N), 40):
                     await pg.evaluate(f'show({i})'); await pg.wait_for_timeout(60)
                     r = await pg.evaluate("(()=>{const t=$('text').getBoundingClientRect(),b=$('bar').getBoundingClientRect();return [t.bottom<=b.top,Math.round(t.bottom-b.top)]})()")
                     if not r[0]: bad.append((i, r[1]))

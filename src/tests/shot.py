@@ -14,10 +14,21 @@ async def main():
         await pg.click('#gps'); await pg.wait_for_timeout(1500); await pg.screenshot(path='s3.png', full_page=True)
         print('stat:', await pg.inner_text('#stat'), '|', await pg.inner_text('#title'))
         # Tests der Zuordnung
-        tests={'Whitehorse-Marsh Lake (mehrfach)':(60.6,-134.6),'Chicken':(64.07,-141.94),'Vancouver (abseits)':(49.28,-123.12),'Dawson':(64.06,-139.43),'Berlin':(52.5,13.4)}
-        for k,(la,lo) in tests.items():
-            r = await pg.evaluate(f"(()=>{{const o=locate({la},{lo},new Date('2027-06-16T15:00:00'));return LEGS[o.leg].a+'→'+LEGS[o.leg].b+' km '+Math.round(o.km)+' d='+Math.round(o.d)}})()")
-            print(k, '=>', r)
+        # Zuordnung GPS → Etappe: (Breite, Länge, Datum, erwartete Etappe 1-basiert oder 0 = abseits)
+        tests={'Whitehorse-Champagne am 26. Mai (Etappe 9)':(60.75,-135.8,'2027-05-26T15:00:00',9),
+               'Whitehorse-Champagne am 17. Juni (Etappe 18, gleiche Straße)':(60.75,-135.8,'2027-06-17T15:00:00',18),
+               'Haines Highway, Chilkat Pass':(59.67,-136.56,'2027-06-17T15:00:00',18),
+               'Fähre, Wrangell Narrows am 22. Juni':(56.6,-132.9,'2027-06-22T15:00:00',19),
+               'Fähre, Johnstone Strait am 24. Juni':(50.45,-126.2,'2027-06-24T03:00:00',19),
+               'Bellingham am 25. Juni (Fähre)':(48.72,-122.50,'2027-06-25T08:00:00',19),
+               'Bellingham am 17. Mai (Etappe 1)':(48.75,-122.48,'2027-05-17T10:00:00',1),
+               'Chicken':(64.07,-141.94,'2027-06-10T12:00:00',16),'Dawson':(64.06,-139.43,'2027-06-12T12:00:00',17),
+               'Calgary (abseits)':(51.05,-114.07,'2027-05-20T12:00:00',0),'Berlin (abseits)':(52.5,13.4,'2026-12-24T12:00:00',0)}
+        for k,(la,lo,dt,want) in tests.items():
+            r = await pg.evaluate(f"(()=>{{const o=locate({la},{lo},new Date('{dt}'));return [o.leg+1,o.d<=OFF(LEGS[o.leg]),LEGS[o.leg].a+'→'+LEGS[o.leg].b+' km '+Math.round(o.km)+' d='+Math.round(o.d)]}})()")
+            got = r[0] if r[1] else 0
+            print(k, '=>', r[2], '' if got == want else f'  <-- erwartet {want}')
+            if got != want: errs.append(f'locate {k}: {r[2]} (erwartet Etappe {want})')
         print('errors', errs)
         await b.close()
 asyncio.run(main())
